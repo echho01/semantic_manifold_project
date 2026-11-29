@@ -20,7 +20,8 @@ def observations(path, channel, snr, metric):
                     continue
                 x.setdefault(key, []).append(float(row[ix]))
                 groups[key] = (
-                    key.split("/")[1] if j["config"]["dataset"] == "omniglot" else key
+                    key.split("/")[1] if j["config"]["dataset"] == "omniglot"
+                    else key.split("/")[-2] if key.startswith("patches/") else key
                 )
         context = [
             j["config"]["dataset"],

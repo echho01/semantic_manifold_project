@@ -1,0 +1,42 @@
+{
+  "paper1_pilot": [
+    8,
+    8
+  ],
+  "paper1_full": [
+    648,
+    648
+  ],
+  "rank_curves": [
+    110,
+    110
+  ],
+  "geometry_knowledge": [
+    4,
+    4
+  ],
+  "paper2_four_arm_configs": [
+    60,
+    60
+  ],
+  "paper2_excess_configs": [
+    60,
+    60
+  ],
+  "paper3_roads_evaluations": [
+    114,
+    114
+  ],
+  "paper3_roads_checkpoints": [
+    93,
+    93
+  ],
+  "paper3_omniglot_evaluations": [
+    114,
+    114
+  ],
+  "paper3_omniglot_checkpoints": [
+    93,
+    93
+  ]
+}

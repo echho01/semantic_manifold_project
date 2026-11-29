@@ -1,6 +1,7 @@
 """Foreground is bright. Splits are made before any resize; no crops cross split boundaries."""
 
 from pathlib import Path
+import csv
 import hashlib
 import numpy as np
 from PIL import Image, ImageOps
@@ -31,6 +32,11 @@ class Images(Dataset):
                     p for i, p in enumerate(alph) if (i % 5 == 0) == (split == "val")
                 ]
             paths = sorted(p for group in alph for p in group.glob("*/*.png"))
+        elif (root / "patches.csv").is_file():
+            if size != 64:
+                raise ValueError("native road patch size must be 64")
+            with (root / "patches.csv").open() as handle:
+                paths = [root / row["file"] for row in csv.DictReader(handle) if row["split"] == split]
         else:
             # Official challenge test labels are not assumed available. Hash the ORIGINAL labeled tile ID.
             # Supply full-size tiles, named <unique tile ID>_mask.png (or jpg/tif), not pre-cut patches.

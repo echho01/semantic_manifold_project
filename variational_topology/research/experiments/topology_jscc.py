@@ -7,7 +7,7 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader
 from images import Images
-from structure import batch_ph, connection, image_ph, mst_signature
+from structure import metric_pool, batch_ph, connection, image_ph, mst_signature
 
 
 class Codec(nn.Module):
@@ -50,7 +50,10 @@ class Codec(nn.Module):
             )
         self.dec = nn.Sequential(*dec)
 
-    def forward(self, x, channel, snr):
+    def decode(self, z):
+        return self.dec(self.unpack(z.flatten(1)).reshape(len(z), self.hidden, self.side, self.side))
+
+    def forward(self, x, channel, snr, allocation="uniform"):
         z = self.pack(self.enc(x).flatten(1)).reshape(len(x), self.k, 2)
         chunks = z.tensor_split(self.groups, dim=1)
         lens = z.new_tensor([v.shape[1] for v in chunks])
@@ -65,6 +68,11 @@ class Codec(nn.Module):
             ],
             1,
         )
+        if allocation != "uniform":
+            from latent_allocation import adaptive_power
+            chunks = z.tensor_split(self.groups, dim=1)
+            power = adaptive_power(x, z, chunks, self.decode, allocation)
+            z = torch.cat([v * power[:,i,None,None].sqrt() for i,v in enumerate(chunks)],1)
         s = 10 ** (-snr / 10)
         n = torch.randn_like(z) * math.sqrt(s / 2)
         if channel == "awgn":
@@ -84,6 +92,19 @@ class Codec(nn.Module):
         if not self.training:
             y = y.clamp(0, 1)  # Reconstructions are images; training uses the raw output.
         return y, z.flatten(1), rx.flatten(1)
+
+
+def sample_metrics(args):
+    x, y, path, seed, queries, road = args
+    k = int.from_bytes(hashlib.sha256((str(seed)+path).encode()).digest()[:8],"big")
+    metrics = [float((x-y).square().mean())]
+    for policy in ("hybrid","uniform"):
+        metrics.append(float(connection(x[None],y[None],queries,np.random.default_rng(k),policy)))
+    metrics.extend(image_ph(x[None],y[None]).tolist())
+    if road:
+        from road_metrics import road_scores
+        metrics.extend(road_scores(x[0].numpy(),y[0].numpy(),k).values())
+    return metrics
 
 
 def main():
@@ -108,6 +129,8 @@ def main():
         p.add_argument(
             "--snr", type=float, nargs="+", default=[0.0, 5.0, 10.0, 15.0, 20.0]
         )
+    train.add_argument("--freeze-codec", action="store_true")
+    test.add_argument("--allocation", choices=("uniform","influence","shuffled","oracle"), default="uniform")
     train.add_argument("--dataset", choices=("omniglot", "roads"), default="omniglot")
     train.add_argument("--groups", type=int, default=1)
     train.add_argument("--power", choices=("uniform", "learned"), default="uniform")
@@ -159,7 +182,12 @@ def main():
             net.load_state_dict(torch.load(a.init, map_location=dev, weights_only=True)["state"])
         ds = Images(a.data, a.dataset, "train", a.size, a.limit, a.seed)
         dl = DataLoader(ds, batch_size=a.batch, shuffle=True, num_workers=a.workers)
-        opt = torch.optim.Adam(net.parameters(), lr=a.lr)
+        if a.freeze_codec:
+            if a.power != "learned" or not a.init:
+                raise ValueError("frozen codec requires a learned allocation and initial checkpoint")
+            net.requires_grad_(False)
+            net.log_power.requires_grad_(True)
+        opt = torch.optim.Adam([p for p in net.parameters() if p.requires_grad], lr=a.lr)
         history = []
         for ep in range(a.epochs):
             metrics = []
@@ -200,15 +228,18 @@ def main():
                     mse=float(np.average(arr[:, 1], weights=arr[:, 2])),
                 )
             )
+            print(f"epoch {ep+1}/{a.epochs} loss={history[-1]['loss']:.6g}", flush=True)
         a.checkpoint.parent.mkdir(parents=True, exist_ok=True)
         cfg = {k: v for k, v in vars(a).items() if k not in ("data", "checkpoint", "init")}
         cfg["init"] = a.init.name if a.init else None
+        temp = a.checkpoint.with_suffix(".partial")
         torch.save(
             dict(
                 cfg=cfg, train_id_sha256=ds.sha, history=history, state=net.state_dict()
             ),
-            a.checkpoint,
+            temp,
         )
+        temp.replace(a.checkpoint)
         print(a.checkpoint, history[-1])
         return
     if a.repeats < 1:
@@ -232,37 +263,15 @@ def main():
                 runs = []
                 for rep in range(a.repeats):
                     torch.manual_seed(a.seed + 10000 + rep)
-                    tot = np.zeros(5)
+                    road = cfg["dataset"] == "roads"
+                    tot = np.zeros(11 if road else 5)
                     for x, paths in dl:
                         x = x.to(dev)
-                        y, _, _ = net(x, ch, snr)
-                        per = []
-                        for i, p in enumerate(paths):
-                            k = int.from_bytes(
-                                hashlib.sha256((str(a.seed) + p).encode()).digest()[:8],
-                                "big",
-                            )
-                            metrics = []
-                            for kind in ("hybrid", "uniform"):
-                                v = float(
-                                    connection(
-                                        x[i : i + 1],
-                                        y[i : i + 1],
-                                        a.queries,
-                                        np.random.default_rng(k),
-                                        kind,
-                                    )
-                                )
-                                metrics.append(v)
-                            ph = image_ph(x[i : i + 1], y[i : i + 1])
-                            vals = [
-                                float((x[i] - y[i]).square().mean()),
-                                *metrics,
-                                float(ph[0]),
-                                float(ph[1]),
-                            ]
-                            per.append(vals)
-                            samples.write(json.dumps([p, ch, snr, rep, *vals]) + "\n")
+                        y, _, _ = net(x, ch, snr, a.allocation)
+                        items = [(u,v,p,a.seed,a.queries,road) for u,v,p in zip(x.cpu(),y.cpu(),paths)]
+                        per = list(metric_pool().map(sample_metrics,items))
+                        for p,vals in zip(paths,per):
+                            samples.write(json.dumps([p,ch,snr,rep,*vals])+"\n")
                         tot += np.asarray(per).sum(0)
                     e = tot / len(ds)
                     runs.append(
@@ -275,6 +284,10 @@ def main():
                             image_w2_h1=e[4],
                         )
                     )
+                    if road:
+                        runs[-1].update(iou=e[5], dice=e[6],
+                                        reach_correct=tot[7], reach_total=tot[8],
+                                        path_similarity_sum=tot[9], path_count=tot[10])
                 rows.append(
                     dict(
                         channel=ch,
@@ -299,8 +312,9 @@ def main():
             "uniform_query",
             "w2_h0",
             "w2_h1",
-        ],
-        power_per_use=power.tolist(),
+        ] + (["iou", "dice", "reach_correct", "reach_total", "path_similarity_sum", "path_count"] if road else []),
+        allocation=a.allocation,
+        power_per_use=power.tolist() if a.allocation=="uniform" else None,
         group_sizes=lens.tolist(),
         split=a.split,
         images=len(ds),
@@ -314,7 +328,9 @@ def main():
         conditions=rows,
     )
     a.output.parent.mkdir(parents=True, exist_ok=True)
-    a.output.write_text(json.dumps(out, indent=2, allow_nan=False) + "\n", "utf8")
+    tmp = a.output.with_suffix(".partial")
+    tmp.write_text(json.dumps(out, indent=2, allow_nan=False) + "\n", "utf8")
+    tmp.replace(a.output)
     print(a.output)
 
 

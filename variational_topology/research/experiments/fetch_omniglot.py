@@ -1,6 +1,6 @@
 """Fetch official archives by commit and SHA-256; unpack PNGs only."""
 
-import argparse, hashlib, shutil, tempfile, zipfile
+import argparse, hashlib, json, shutil, tempfile, zipfile
 from pathlib import Path
 from urllib.request import urlopen
 
@@ -11,12 +11,26 @@ HASH = {
 }
 
 
+def tree_digest(dest, folder):
+    digest = hashlib.sha256()
+    count = 0
+    for path in sorted((dest / folder).glob("*/*/*.png")):
+        digest.update(path.relative_to(dest).as_posix().encode()+b"\0")
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
+        count += 1
+    return {"pngs":count,"tree_sha256":digest.hexdigest(),"archive_sha256":HASH[folder]}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--data", type=Path, required=True)
     dest = ap.parse_args().data.resolve()
     dest.mkdir(parents=True, exist_ok=True)
     for folder, checksum in HASH.items():
+        ledger = dest / (folder+".manifest.json")
+        if ledger.exists() and json.loads(ledger.read_text()) == tree_digest(dest,folder):
+            print(folder, "verified local files")
+            continue
         url = f"https://raw.githubusercontent.com/brendenlake/omniglot/{REV}/python/{folder}.zip"
         with tempfile.TemporaryDirectory() as td:
             archive = Path(td) / "source.zip"
@@ -41,6 +55,7 @@ def main():
                     with z.open(member) as src, out.open("wb") as dst:
                         shutil.copyfileobj(src, dst)
                     count += 1
+            ledger.write_text(json.dumps(tree_digest(dest,folder)))
             print(folder, count)
 
 

@@ -2,6 +2,8 @@
 gathering active critical values keeps a piecewise differentiable loss in PyTorch."""
 
 from functools import lru_cache
+from concurrent.futures import ThreadPoolExecutor
+import os
 import numpy as np
 import torch
 from scipy.sparse import coo_matrix
@@ -28,21 +30,20 @@ def query_pairs(img, n, rng, policy="hybrid"):
     return pairs
 
 
-def merge_values(f, pairs):
-    h, w = f.shape
-    val = f.detach().cpu().contiguous().numpy().ravel()
-    i, j = grid(h, w)
-    # Constant positive shift avoids scipy dropping zero-weight edges and leaves MST order unchanged.
-    weight = np.maximum(val[i], val[j]).astype(np.float64) + 1.0
-    tree = minimum_spanning_tree(
-        coo_matrix((weight, (i, j)), shape=(h * w, h * w)).tocsr()
-    )
-    order, parent = breadth_first_order(tree + tree.T, 0, directed=False)
-    depth = np.zeros(h * w, dtype=int)
+try:
+    from numba import njit
+except ImportError:
+    def njit(**kwargs):
+        return lambda f: f
+
+
+@njit(cache=True, nogil=True)
+def _path_maxima(val, pairs, order, parent):
+    depth = np.zeros(len(val), dtype=np.int64)
     for v in order[1:]:
         depth[v] = depth[parent[v]] + 1
-    critical = []
-    for a, b in pairs:
+    critical = np.empty(len(pairs), dtype=np.int64)
+    for n, (a, b) in enumerate(pairs):
         u, v = int(a), int(b)
         c = u
         while u != v:
@@ -56,18 +57,88 @@ def merge_values(f, pairs):
                 v = parent[v]
         if val[u] > val[c]:
             c = u
-        critical.append(c)
-    return f.reshape(-1)[torch.as_tensor(critical, device=f.device)]
+        critical[n] = c
+    return critical
+
+
+@lru_cache(maxsize=16)
+def _csr_grid(height, width):
+    i, j = grid(height, width)
+    order = np.lexsort((j, i))
+    return i[order], j[order]
+
+
+@njit(cache=True, nogil=True)
+def _root(parent, u):
+    while parent[u] != u:
+        parent[u] = parent[parent[u]]
+        u = parent[u]
+    return u
+
+
+@njit(cache=True, nogil=True)
+def _kruskal_paths(values, starts, ends, pairs):
+    # Stable sorting preserves the CSR edge order on ties, as in SciPy's MST.
+    n = len(values)
+    edges = np.argsort(np.maximum(values[starts], values[ends]).astype(np.float64) + 1,
+                       kind="mergesort")
+    parent = np.arange(n)
+    neighbor = np.empty((n,4), dtype=np.int64)
+    degrees = np.zeros(n, dtype=np.int64)
+    for ix in edges:
+        u, v = starts[ix], ends[ix]
+        a, b = _root(parent,u), _root(parent,v)
+        if a == b:
+            continue
+        parent[a] = b
+        neighbor[u,degrees[u]] = v
+        neighbor[v,degrees[v]] = u
+        degrees[u] += 1
+        degrees[v] += 1
+    order = np.zeros(n, dtype=np.int64)
+    parent[:] = -1
+    tail = 1
+    for k in range(n):
+        u = order[k]
+        for col in range(degrees[u]):
+            v = neighbor[u,col]
+            if v != parent[u]:
+                order[tail] = v
+                parent[v] = u
+                tail += 1
+    return _path_maxima(values,pairs,order,parent)
+
+
+def _critical(field, pairs):
+    return _kruskal_paths(field.ravel(), *_csr_grid(*field.shape), pairs)
+
+
+def merge_values(f, pairs):
+    idx = _critical(f.detach().cpu().contiguous().numpy(), pairs)
+    return f.reshape(-1)[torch.as_tensor(idx, device=f.device)]
+
+
+@lru_cache(maxsize=1)
+def metric_pool():
+    return ThreadPoolExecutor(max_workers=int(os.getenv("TOPOLOGY_CPU_WORKERS", "8")))
+
+
+def _paired_indices(args):
+    a,b,pairs=args
+    return _critical(1-a,pairs), _critical(1-b,pairs)
 
 
 def connection(x, y, n, rng, policy="hybrid"):
-    terms = []
-    for a, b in zip(x[:, 0], y[:, 0]):
-        pairs = query_pairs(a, n, rng, policy)
-        terms.append(
-            (merge_values(1 - a, pairs) - merge_values(1 - b, pairs)).abs().mean()
-        )
-    return torch.stack(terms).mean()
+    # Transfer each batch once. The original endpoint selection is sequential
+    # so all workers receive the same pairs as in the serial implementation.
+    src=x[:,0].detach().cpu()
+    dst=y[:,0].detach().cpu().numpy()
+    work=[(a.numpy(),b,query_pairs(a,n,rng,policy)) for a,b in zip(src,dst)]
+    indices=list(map(_paired_indices,work)) if len(work)==1 else list(metric_pool().map(_paired_indices,work))
+    a,b=np.array(indices).transpose(1,0,2)
+    xi=x.flatten(1).gather(1,torch.as_tensor(a,device=x.device))
+    yi=y.flatten(1).gather(1,torch.as_tensor(b,device=y.device))
+    return (xi-yi).abs().mean()
 
 
 def cubical(f):
@@ -112,28 +183,44 @@ def rips(d):
 
 def w2(a, b):
     """Wasserstein order 2, infinity ground norm, unlimited matches to the diagonal."""
-    n, m = len(a), len(b)
-    if not n + m:
-        return (a.sum() + b.sum()) * 0
-    cost = a.new_full((n + m, m + n), float("inf"))
-    if n and m:
-        cost[:n, :m] = (a[:, None] - b).abs().amax(2).square()
-    i = torch.arange(n, device=a.device)
-    j = torch.arange(m, device=a.device)
-    cost[i, m + i] = ((a[:, 1] - a[:, 0]) / 2).square()
-    cost[n + j, j] = ((b[:, 1] - b[:, 0]) / 2).square()
-    cost[n:, m:] = 0
-    ii, jj = linear_sum_assignment(cost.detach().cpu().double().numpy())
-    sq = cost[ii, jj].sum()
-    return sq.clamp_min(1e-20).sqrt() if float(sq.detach()) > 0 else sq
+    if len(a)>len(b):
+        a,b=b,a
+    da=((a[:,1]-a[:,0])/2).square()
+    db=((b[:,1]-b[:,0])/2).square()
+    if len(a):
+        pair=(a[:,None]-b).abs().amax(2).square()
+        # Every unused point pays its diagonal cost. Hungarian matches the
+        # smaller diagram to real partners or zero-saving dummy columns.
+        delta=pair-da[:,None]-db[None,:]
+        padded=torch.cat((delta,delta.new_zeros(len(a),len(a))),1)
+        rows,cols=linear_sum_assignment(padded.detach().cpu().double().numpy())
+        keep=cols<len(b)
+        rows,cols=rows[keep],cols[keep]
+        free_a=torch.ones(len(a),device=a.device,dtype=torch.bool)
+        free_b=torch.ones(len(b),device=b.device,dtype=torch.bool)
+        free_a[rows]=False
+        free_b[cols]=False
+        sq=da[free_a].sum()+db[free_b].sum()+pair[rows,cols].sum()
+    else:
+        sq=da.sum()+db.sum()
+    return sq.clamp_min(1e-20).sqrt() if float(sq.detach())>0 else sq
+
+
+def _image_ph(pair):
+    a,b=pair
+    return torch.stack([w2(i,j) for i,j in zip(cubical(1-a),cubical(1-b))])
 
 
 def image_ph(x, y):
-    rows = [
-        torch.stack([w2(a, b) for a, b in zip(cubical(1 - i), cubical(1 - j))])
-        for i, j in zip(x[:, 0], y[:, 0])
-    ]
-    return torch.stack(rows).mean(0)
+    # GUDHI pair construction and Hungarian operate on CPU. Preserve the
+    # autograd connection for the critical values of both original tensors.
+    with_grad=torch.is_grad_enabled()
+    def calculate(pair):
+        with torch.set_grad_enabled(with_grad):
+            return _image_ph(pair)
+    pairs=list(zip(x[:,0].cpu(),y[:,0].cpu()))
+    rows=list(map(calculate,pairs)) if len(pairs)==1 else list(metric_pool().map(calculate,pairs))
+    return torch.stack(rows).mean(0).to(y.device)
 
 
 def distances(z, normalize=False):

@@ -1,0 +1,26 @@
+{
+  "delta": -0.002837364436542307,
+  "ci_low": -0.003499721461096746,
+  "ci_high": -0.002236762425339617,
+  "groups": 317,
+  "seeds": [
+    [
+      1115,
+      0.02305022349656838,
+      0.020182862283832037
+    ],
+    [
+      1116,
+      0.02425997026679605,
+      0.020879318962565563
+    ],
+    [
+      1117,
+      0.022075631781576344,
+      0.01981155098891625
+    ]
+  ],
+  "condition": "roads / rho 0.05 / AWGN 0 dB",
+  "contrast": "query minus mse",
+  "scope": "cluster bootstrap over original tiles conditional on three trained seeds"
+}
