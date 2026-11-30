@@ -4,7 +4,7 @@ project:
   short_name: "variational_topology"
   root: "."
 target_venue:
-  name: "IEEE GLOBECOM 2027"
+  name: "IEEE VTC2027-Fall"
   mode: "IEEE Conference"
   page_limit: "6 pages including references; confirm against the call for papers"
 stage:
