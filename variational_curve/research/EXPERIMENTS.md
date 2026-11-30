@@ -85,3 +85,12 @@ python experiments/raw_surface.py --data data/semasia --device cuda --output res
 - **因子 2。** 坐标 $(2\sqrt q,\sqrt{w}\,u)$ 的平方弦长是 $G_q+w\,g_0$，即联合度量 $\tfrac12G_q+\eta g_0$ 在 $\eta=w/2$ 时的 2 倍。等距亏量对整体缩放不变，已有数值全部有效，只是此前标的 $\eta=0.1$ 实际是 $\eta=0.05$。主稿已改为 $z=(2\sqrt q,\sqrt{2\eta}u)$ 并注明“两倍”。
 - **第二个骨干。** `raw_surface.py --model mobilenet`：原始曲面在可达处超额 2.37–5.17 bit、最小失真 2.49；学习曲面（3 个种子）在 $D_g\ge2$ 处超额 0.13–0.47 bit、最小失真 0.94–0.96。[数值](results/raw_surface_mobilenet.json)
 - 已删除 `experiments/matrix.json`、`run_matrix.py` 和 `results/semasia_smoke*`、`smoke_provenance.json`。`semasia_curve.py` 作为有限锚点编码器的实现保留。
+
+## 2026-11-29 服务器结果进稿记录
+
+主稿的真实特征部分已改为 2×2 析因设计（Fixed/Density/Geometry/Joint，带 d 维瓶颈），新增 tab:real（d=16 时的超额码率）和 tab:link（6 个 BPSK 符号下的接收失真）。原来“学到的曲面超额码率为 0.3–0.4 bit”的说法已删除。这次在真实瓶颈下，Joint 的超额码率为 0.4–2.1 bit。
+
+以下内容没有写进主稿：
+- 合并后的亏损–超额 Spearman 为 0.4–0.77，但 Geometry 组和 Joint 组内部的相关在 −0.39 到 0.29 之间。亏损不能预测单个学到曲面的超额码率，主稿只写 Fixed 组的超额码率随 D 变小而升向亏损值。
+- `rate_at` 取的是可达点的阶梯值，参考曲线在 D=3.0 和 3.5 处可能取到同一个点。MobileNet M=256 的最优码率在这两处都是 1.48。
+- 目标 D=1.0–1.5 没有任何组达到；ImageNet MobileNet 在 10 dB 时 Joint 略差于 Geometry。

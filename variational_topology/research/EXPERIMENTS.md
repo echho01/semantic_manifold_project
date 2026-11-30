@@ -107,3 +107,13 @@ python experiments/relation_variation.py --data data/omniglot --reference result
 - 功率分配命题限定为内点极小元。
 - TopoJSCC 式对照的 cubical 复形把像素当顶维方格，对角像素相连；查询用四邻接。因篇幅限制，这一点只记录在此，主稿未写。该对照与像素损失无差别，未再加同邻接的 $H_0$ 对照。
 - 已删除 `experiments/matrix.json`、`run_matrix.py`、`results/omniglot_smoke_*`、`query_bound_smoke.json` 和 `smoke_provenance.json`。
+
+## 2026-11-29 服务器结果进稿记录
+
+主稿新增 DeepGlobe 道路数据：未编码 BPSK 分配（tab:roadalloc），以及学到的编解码器（tab:neural 和 tab:channels）。Omniglot 用了全部 5 个带宽。
+
+以下内容没有写进主稿：
+- 道路数据 ρ≥0.1 的 MSE 基线没有训好，PSNR 随带宽升高反而下降（种子 1117 在 ρ=0.4 时只有 11.9 dB）。主稿的道路结果只用 ρ=0.025 和 0.05。需要先修好训练（学习率、轮数或功率归一化）再补上。
+- 潜空间功率分配（influence/oracle/learned/query_learned）相对 uniform 在 ±0.6% 以内，没有效果；uniform 这个功率分组编解码器本身比 MSE 差 4–29%。结论里把它写成 future work。
+- 模拟噪声下的 c^{2/3} 分配对照（噪声超过半间隙时比均匀功率更差）已从主稿删除。
+- 道路 patch 上前 5% 像素只占 13% 的影响，Omniglot 是 65.6%，所以主稿没有写道路上的影响集中度。

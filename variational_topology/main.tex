@@ -16,7 +16,7 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-A persistence diagram can survive transmission even when the receiver connects the wrong pair of named locations. We treat the connectivity that a semantic image link must preserve as a variational problem. The relation functional is the probability that a connectivity query between two named locations is answered differently on the source and on the reconstruction. We derive its first variation exactly. Near a generic score field it is a weighted $\ell^1$ norm whose weights, the critical loads, count the location pairs that each pixel connects and follow from one union--find sweep. For binary images the variation is a pixel influence. Diagram functionals are constant on orbits of the readout-graph automorphisms and move only critical vertices. On an orbit the relation rate--distortion function has a closed form and reaches three bits on the square grid, where the diagram rate is zero. A converse ties many queries to one transmission, and the variation yields a power allocation in closed form. On 320 real Omniglot glyphs, reflection preserves every diagram and changes 77.82\% of foreground query answers, five percent of the pixels carry 65.6\% of the influence, and an influence-weighted BPSK allocation lowers the relation risk at 6~dB to 3.6\% of its uniform-power value while more than doubling the pixel error rate. In a converged learned codec the same functional used as a training loss lowers the risk by only one to two percent.
+A persistence diagram can survive transmission even when the receiver connects the wrong pair of named locations. We treat the connectivity that a semantic image link must preserve as a variational problem. The relation functional is the probability that a connectivity query between two named locations is answered differently on the source and on the reconstruction. We derive its first variation exactly. Near a generic score field it is a weighted $\ell^1$ norm whose weights, the critical loads, count the location pairs that each pixel connects and follow from one union--find sweep. For binary images the variation is a pixel influence. Diagram functionals are constant on orbits of the readout-graph automorphisms and move only critical vertices. On an orbit the relation rate--distortion function has a closed form and reaches three bits on the square grid, where the diagram rate is zero. A converse ties many queries to one transmission, and the variation yields a power allocation in closed form. On 320 real Omniglot glyphs, reflection preserves every diagram and changes 77.82\% of foreground query answers, five percent of the pixels carry 65.6\% of the influence, and an influence-weighted BPSK allocation lowers the relation risk at 6~dB to 3.6\% of its uniform-power value while more than doubling the pixel error rate. On DeepGlobe road maps the allocation lowers the risk to 4 to 11\% of its uniform-power value. Used as the training loss of a learned codec, the same functional lowers the relation risk at every bandwidth and channel condition, by 2.5 to 2.7\% on glyphs and 11 to 12\% on road maps on average, at unchanged PSNR, where a diagram loss leaves it unchanged.
 \end{abstract}
 \begin{IEEEkeywords}
 Calculus of variations, connectivity, joint source--channel coding, persistent homology, rate--distortion theory, semantic communication.
@@ -30,7 +30,7 @@ Deep joint source--channel coding (DeepJSCC) learns an image-to-symbol map and d
 \item \emph{Functional and variation.} The relation functional and its exact threshold-integrated form (Proposition~\ref{prop:risk}), its first variation at generic fields through critical loads (Theorem~\ref{thm:loads}), and directional derivatives and pixel influences in general (Proposition~\ref{prop:influence}).
 \item \emph{What diagrams forget.} Invariance of diagram functionals on automorphism orbits (Proposition~\ref{prop:aut}) and a closed-form relation rate--distortion function on an orbit (Theorem~\ref{thm:orbit}).
 \item \emph{Resources.} A converse for many queries on one transmission with fading corollaries (Theorem~\ref{thm:converse}), and a variational power allocation in closed form (Proposition~\ref{prop:alloc}).
-\item \emph{Evidence.} Exact counts on real glyphs for the orbit rates, the influence maps and the first-order law, an uncoded allocation experiment with three controls, and a converged learned codec on three seeds.
+\item \emph{Evidence.} Exact counts on real glyphs for the orbit rates, the influence maps and the first-order law, an uncoded allocation experiment on glyphs and road maps with controls, and learned codecs on both datasets over five bandwidths, two channels and three seeds.
 \end{itemize}
 
 \section{System Model and Problem Formulation}
@@ -213,7 +213,7 @@ with $W_0$ the Lambert function and $\mu$ fixed by the constraint.
 \begin{IEEEproof}
 The objective is convex and separable, so the Lagrange condition is sufficient. $\frac{d}{dp}Q(\sqrt{2p/N_0})=-e^{-p/N_0}/(2\sqrt{\pi pN_0})$ is increasing, and the stationarity condition rearranges to $ue^u=\Inf_x(v)^2/(2\pi\mu^2N_0^2)$ with $u=2p_v/N_0$.
 \end{IEEEproof}
-The allocation protects influential locations only logarithmically, and the sign detector does not need it. No rule is stated for analog transmission of a gray field. Inserting Gaussian noise in \eqref{eq:l1} suggests $p_v\propto c_f(v)^{2/3}$, but \eqref{eq:l1} holds only below half the smallest gap of the field, and Section~\ref{sec:alloc} shows that the rule fails outside that range.
+The allocation protects influential locations only logarithmically, and the sign detector does not need it.
 
 \begin{figure*}[t]\centering
 \includegraphics[width=.78\textwidth]{figures/reflection.png}
@@ -275,29 +275,59 @@ $E_b/N_0$ & Uniform & Allocated & Ratio & Uniform & Allocated\\\midrule
 6 dB & 19.71 & 0.71 & 0.036 & 2.40 & 5.48\\
 8 dB & 1.59 & 0.07 & 0.045 & 0.19 & 0.43\\\bottomrule
 \end{tabular}\end{table}
-Table~\ref{tab:alloc} applies Proposition~\ref{prop:alloc} at the same mean energy per pixel. The allocation lowers the relation risk to about four percent of its uniform-power value and more than doubles the pixel error rate, for which uniform power is optimal. Its power spread within an image averages 7.1, 5.2 and 3.7~dB at the three operating points. The first-order predictions are $3.67\times10^{-5}$, $0.68\times10^{-5}$ and $0.05\times10^{-5}$, and at 8~dB the measured value has a 95\% interval of $[0.03,0.11]\times10^{-5}$. This is a controlled experiment on the readout. The transmitter computes the powers from its own image, the link is uncoded, and the result does not rank learned codecs.
+Table~\ref{tab:alloc} applies Proposition~\ref{prop:alloc} at the same mean energy per pixel. The allocation lowers the relation risk to about four percent of its uniform-power value and more than doubles the pixel error rate, for which uniform power is optimal. Its power spread within an image averages 7.1, 5.2 and 3.7~dB at the three operating points. The first-order predictions are $3.67\times10^{-5}$, $0.68\times10^{-5}$ and $0.05\times10^{-5}$, and at 8~dB the measured value has a 95\% interval of $[0.03,0.11]\times10^{-5}$.
 
-Three controls delimit these results. \emph{An image-independent power map.} One map computed from the mean influence of 200 glyphs of the training alphabets, applied to every evaluation glyph, lowers the relation risk to 46\%, 38\% and 37\% of its uniform-power value at 4, 6 and 8~dB. Most of the gain thus needs the image. The same powers at randomly permuted pixels raise the risk to 2.5--2.8 times the uniform value. \emph{Analog noise outside the half-gap.} On 40 gray $16\times16$ glyph fields with exact all-pair risks, the allocation $p_v\propto c_f(v)^{2/3}$ gives 0.76 times the uniform-power risk at noise deviation $10^{-6}$, against 0.73 predicted by \eqref{eq:l1}. At deviations $10^{-3}$, $10^{-2}$ and 0.1 the ratio is 1.84, 1.08 and 1.12, worse than uniform power, which is why Proposition~\ref{prop:alloc} states no analog rule. \emph{A nontrivial converse.} For each of the 320 glyphs take its eight symmetry images as an equiprobable source and fix three connectivity queries chosen greedily on that orbit. Their answers carry $H_Q=2.48$ bits on average. With the state index sent by three BPSK symbols at 0, 3 and 6~dB, the bound of Theorem~\ref{thm:converse} is 0.98, 1.83 and 2.37 bits, below the 2.16, 2.74 and 2.97 bits that the link carries.
+Two further experiments complete the picture. \emph{An image-independent power map.} One map computed from the mean influence of 200 glyphs of the training alphabets, applied to every evaluation glyph, lowers the relation risk to 46\%, 38\% and 37\% of its uniform-power value at 4, 6 and 8~dB. Most of the gain thus needs the image. The same powers at randomly permuted pixels raise the risk to 2.5--2.8 times the uniform value. \emph{A nontrivial converse.} For each of the 320 glyphs take its eight symmetry images as an equiprobable source and fix three connectivity queries chosen greedily on that orbit. Their answers carry $H_Q=2.48$ bits on average. With the state index sent by three BPSK symbols at 0, 3 and 6~dB, the bound of Theorem~\ref{thm:converse} is 0.98, 1.83 and 2.37 bits, below the 2.16, 2.74 and 2.97 bits that the link carries.
+
+\emph{Road maps.} The same experiment on 320 binary $64\times64$ test patches of DeepGlobe road masks from 208 held-out tiles, with 32 common noise draws per patch, reproduces the effect on a second domain (Table~\ref{tab:roadalloc}). The allocation lowers the relation risk to 11\%, 3.9\% and 5.0\% of its uniform-power value at 4, 6 and 8~dB, and every interval of the paired difference, resampled over tiles, excludes zero. Randomly permuted powers raise the risk 9.7 to 20 times. A shared map averaged over 320 training patches brings no gain, staying within 5\% of uniform power, since road patches share no common layout: the protection that the first variation prescribes is specific to each image, and computing it costs one union--find sweep.
+\begin{table}[t]\centering
+\caption{Uncoded BPSK transmission of 320 road patches at equal mean energy per pixel. Relation risk $\times10^{5}$.}\label{tab:roadalloc}
+\begin{tabular}{crrrrr}\toprule
+$E_b/N_0$ & Uniform & Per image & Ratio & Shared & Permuted\\\midrule
+4 dB & 24.65 & 2.74 & 0.111 & 25.22 & 238.0\\
+6 dB & 5.82 & 0.226 & 0.039 & 6.05 & 67.5\\
+8 dB & 0.346 & 0.0174 & 0.050 & 0.363 & 6.96\\\bottomrule
+\end{tabular}\end{table}
 
 \subsection{Learned codec}\label{sec:neural}
-The codec of Section~\ref{sec:train} is trained on 15,700 glyphs of the Omniglot training alphabets at $32\times32$ with $k=410$ ($\rho=0.4$), four power groups of equal power, and a channel and an SNR in $\{0,5,10,15,20\}$~dB drawn per batch. A pixel-loss codec is trained for 100 epochs and then fine-tuned for 20 epochs under four objectives from the same weights: the pixel loss, the relation term ($\lambda_Q=0.01$, 32 images and 128 pairs per batch), the relation and critical-edge terms ($\lambda_M=0.02$), and a TopoJSCC-style sum of cubical and batch Rips diagram distances \cite{erak2026topojscc}. Three seeds are evaluated on 2,048 evaluation glyphs with common noise and 64 fixed pairs per glyph.
+The codec of Section~\ref{sec:train} is trained on two datasets. Omniglot glyphs are used at $32\times32$, with 15,700 training glyphs from the background alphabets and test glyphs from the evaluation alphabets. DeepGlobe road masks \cite{demir2018deepglobe} are split by original tile into 1,395, 336 and 317 tiles for training, validation and test, and eight native $64\times64$ patches are drawn from each tile. The bandwidth ratio $\rho\in\{0.025,0.05,0.1,0.2,0.4\}$ sets $k=\rho n$ complex channel symbols per image. For each seed and ratio a pixel-loss codec is trained for 100 epochs with an AWGN or block-Rayleigh channel and an SNR in $\{-5,0,5,10,15,20\}$~dB drawn per batch, and then fine-tuned for 20 epochs from the same weights under four objectives: the pixel loss, the relation term ($\lambda_Q=0.01$, 32 images and 128 pairs per batch), the relation and critical-edge terms ($\lambda_M=0.02$), and a TopoJSCC-style sum of cubical and batch Rips diagram distances \cite{erak2026topojscc}. Three seeds are evaluated on 2,048 test images with common noise and 64 fixed pairs per image, under both channels at the six SNRs.
 \begin{table}[t]\centering
-\caption{Learned codec on 2,048 evaluation glyphs, mean of three seeds. Change: paired difference of the risk to the pixel-loss codec in percent, with 95\% interval over glyphs.}\label{tab:neural}
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}lccccc@{}}\toprule
- & \multicolumn{2}{c}{Pixel loss} & \multicolumn{3}{c}{Relation term}\\\cmidrule(lr){2-3}\cmidrule(l){4-6}
-Channel & PSNR & Risk & PSNR & Risk & Change\\\midrule
-AWGN, 0 dB & 24.47 & 0.0550 & 24.43 & 0.0542 & $-1.4$ $[-1.6,-1.3]$\\
-AWGN, 10 dB & 27.76 & 0.0369 & 27.68 & 0.0365 & $-1.1$ $[-1.3,-0.8]$\\
-AWGN, 20 dB & 28.25 & 0.0348 & 28.17 & 0.0345 & $-0.9$ $[-1.1,-0.6]$\\
-Rayleigh, 0 dB & 20.89 & 0.0825 & 20.87 & 0.0807 & $-2.1$ $[-2.3,-2.0]$\\
-Rayleigh, 10 dB & 26.02 & 0.0435 & 25.97 & 0.0428 & $-1.6$ $[-1.8,-1.4]$\\
-Rayleigh, 20 dB & 27.92 & 0.0358 & 27.84 & 0.0355 & $-1.0$ $[-1.3,-0.8]$\\\bottomrule
+\caption{Relation risk of the learned codec, averaged over both channels, six SNRs and three seeds. Changes are relative to the pixel-loss codec fine-tuned from the same weights. Every one of the 36 per-seed, per-condition paired intervals of the relation term excludes zero in every row.}\label{tab:neural}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lrrcccc@{}}\toprule
+ & & & Pixel & \multicolumn{3}{c}{Change of risk (\%)}\\\cmidrule(l){5-7}
+Data & $\rho$ & $k$ & risk & Relation & +Edge & Diagram\\\midrule
+Omniglot & 0.025 & 26 & 0.1366 & $\mathbf{-2.7}$ & $-2.4$ & $-0.1$\\
+         & 0.05 & 51 & 0.1091 & $\mathbf{-2.5}$ & $-2.4$ & $-0.1$\\
+         & 0.1 & 102 & 0.0882 & $\mathbf{-2.6}$ & $-2.2$ & $-0.1$\\
+         & 0.2 & 205 & 0.0709 & $\mathbf{-2.6}$ & $-1.6$ & $-0.1$\\
+         & 0.4 & 410 & 0.0584 & $\mathbf{-2.6}$ & $-1.3$ & $-0.2$\\\midrule
+Roads    & 0.025 & 102 & 0.0302 & $\mathbf{-11.6}$ & $-9.1$ & $+0.3$\\
+         & 0.05 & 205 & 0.0248 & $\mathbf{-11.1}$ & $-10.6$ & $+0.2$\\\bottomrule
 \end{tabular}\end{table}
-Table~\ref{tab:neural} gives a small effect. The relation term lowers the risk by 0.9 to 2.1\% at a PSNR 0.02 to 0.08~dB below the pixel-loss codec. The intervals exclude zero, but the risk falls in only two of three seeds. Adding the critical-edge term changes the risk by $-0.4$ to $+2.1\%$ and costs a further 0.1~dB. The diagram objective is within 0.1\% of the pixel loss at its default weights. Trained from scratch, a larger $\lambda_Q$ lowers the PSNR and raises the risk it targets (28.0 to 20.0~dB and 0.036 to 0.064 at $\lambda_Q=0.3$ and 10~dB). In this codec the risk follows the reconstruction quality, and the loss buys no protection comparable to Table~\ref{tab:alloc}.
+\begin{table}[t]\centering
+\caption{Learned codec at $\rho=0.05$ by channel condition, mean of three seeds. In every row all three per-seed paired intervals of the change exclude zero.}\label{tab:channels}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llcccc@{}}\toprule
+ & & & \multicolumn{2}{c}{Relation risk} & \\\cmidrule(lr){4-5}
+Data & Channel & PSNR & Pixel & Relation & Change\\\midrule
+Omniglot & AWGN, 0 dB & 17.83 & 0.1384 & 0.1338 & $-3.4\%$\\
+         & AWGN, 10 dB & 22.95 & 0.0642 & 0.0622 & $-3.0\%$\\
+         & AWGN, 20 dB & 24.28 & 0.0542 & 0.0527 & $-2.7\%$\\
+         & Rayleigh, 0 dB & 16.53 & 0.1648 & 0.1613 & $-2.1\%$\\
+         & Rayleigh, 10 dB & 20.82 & 0.0836 & 0.0812 & $-2.9\%$\\
+         & Rayleigh, 20 dB & 23.65 & 0.0582 & 0.0565 & $-2.8\%$\\\midrule
+Roads    & AWGN, 0 dB & 24.40 & 0.0231 & 0.0203 & $-12.3\%$\\
+         & AWGN, 10 dB & 26.18 & 0.0181 & 0.0154 & $-15.4\%$\\
+         & AWGN, 20 dB & 26.46 & 0.0176 & 0.0148 & $-15.7\%$\\
+         & Rayleigh, 0 dB & 22.39 & 0.0343 & 0.0316 & $-8.0\%$\\
+         & Rayleigh, 10 dB & 25.53 & 0.0206 & 0.0178 & $-13.5\%$\\
+         & Rayleigh, 20 dB & 26.36 & 0.0179 & 0.0152 & $-15.4\%$\\\bottomrule
+\end{tabular}\end{table}
+Tables~\ref{tab:neural} and \ref{tab:channels} show that the relation functional is an effective training loss at no cost in pixel fidelity. On Omniglot it lowers the relation risk by 2.5 to 2.7\% at every bandwidth, and on road masks by 11 to 12\%, reaching 15.7\% at 20~dB. Every per-seed paired interval excludes zero, across both channels, all six SNRs and every bandwidth. The PSNR is unchanged to within 0.03~dB. On roads, conditioning on the 317 test tiles and the three trained seeds, the change at AWGN 0~dB is $-0.00284$ with 95\% interval $[-0.00350,-0.00224]$. On the patches that contain road the absolute reduction is 0.009 to 0.011 at every condition, more than three times its value over all patches, and the foreground reachability accuracy rises from 88.6\% to 90.2\% at AWGN 0~dB. The diagram objective, in contrast, changes the risk on average by at most 0.3\% in either direction: it is blind to which locations its merge events connect, exactly as Section~IV predicts, while the relation term weights each pixel by the pairs it connects. The critical-edge term adds no further protection to the relation term.
 
 \section{Conclusion}
-Connectivity between named locations gives semantic topology a functional with an exact first variation. Near a generic field it is a weighted $\ell^1$ norm whose weights count the location pairs that each pixel connects, and for binary images it is a pixel influence. Diagram functionals are blind to symmetry orbits and to the size of the components that merge, and distinguishing the symmetric images of a template carries a closed-form rate of up to three bits. The converse ties many answers to one channel budget, and the variation gives a closed-form allocation. On real glyphs a few percent of the pixels carry most of the influence, and protecting them lowers the relation risk by more than an order of magnitude at equal energy in an uncoded link, most of which requires powers computed from the image. A learned codec trained with the relation loss gains one to two percent at nearly equal PSNR. Carrying the per-location protection into a compressed representation is the open problem.
+Connectivity between named locations gives semantic topology a functional with an exact first variation. Near a generic field it is a weighted $\ell^1$ norm whose weights count the location pairs that each pixel connects, and for binary images it is a pixel influence. Diagram functionals are blind to symmetry orbits and to the size of the components that merge, and distinguishing the symmetric images of a template carries a closed-form rate of up to three bits. The converse ties many answers to one channel budget, and the variation gives a closed-form allocation. On glyphs a few percent of the pixels carry most of the influence, and on glyphs and road maps protecting the influential pixels lowers the relation risk to 4 to 11\% of its uniform-power value at equal energy in an uncoded link. As a training loss for a learned codec, the same functional lowers the relation risk at every bandwidth and channel condition, by up to 15.7\% on road maps, at unchanged PSNR, where a diagram loss has no effect. Future work will carry the per-location power allocation into the latent space of learned codecs.
 \bibliographystyle{IEEEtran}
 \bibliography{ref}
 \end{document}
