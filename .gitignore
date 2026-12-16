@@ -35,8 +35,7 @@ checkpoints/
 *.ckpt
 *.safetensors
 
-# Reproducible LaTeX build output; keep research figures and results
-build/
+# LaTeX auxiliary files and disposable build output
 *.aux
 *.log
 *.bbl
@@ -48,6 +47,10 @@ build/
 *.toc
 *.lof
 *.lot
+**/build/*
+!**/build/*.pdf
+!**/build/*.bbl
+!**/build/*.synctex.gz
 
 # Literature full texts remain in Seafile; index and bibliography are tracked
 /refs/**/*.pdf

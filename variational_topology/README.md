@@ -1,7 +1,7 @@
-# 变分拓扑与连通关系
+# 变分拓扑与接收空间拓扑
 
-把“两个指定位置是否连通”写成表示上的泛函后，它的一阶变分是什么，按变分保护关键位置需要多少信道资源？
+主稿把接收点云的一阶 RTD 分解为双向 RTD-Lite 合并项与环项，给出码字碰撞下界和点对连通误差界。通过同码本、同预算的硬指派比较临界边、合并、全条形码与连通询问。
 
-IEEE Conference 单文件稿件：[主稿源码](main.tex) · [PDF](build/main.pdf) · [书目](ref.bib)。在本目录运行 `python build.py` 更新 PDF。
+IEEE VTC2027-Fall 6 页稿件 [主稿源码](main.tex) · [PDF](build/main.pdf) · [书目](ref.bib)。在本目录运行 `python build.py` 更新 PDF。
 
-[研究过程总索引](research/README.md) 收录 Markdown 数学推导、实验代码、数据与运行命令，以及论文各项数值的来源。
+[推导与实验索引](research/README.md) · [投稿稿件和复现命令](../SUBMISSION.md)

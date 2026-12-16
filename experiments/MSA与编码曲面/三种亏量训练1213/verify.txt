@@ -1,0 +1,3 @@
+max generalized eigenvalue error 1.4654943925052066e-14
+loss 1 directional derivative error 1.747742367497196e-10
+loss 2 directional derivative error 1.6727022544849035e-10

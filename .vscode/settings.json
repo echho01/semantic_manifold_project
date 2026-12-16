@@ -1,0 +1,107 @@
+{
+    "latex-workshop.latex.outDir": "%DIR%/build",
+    "latex-workshop.latex.auxDir": "%OUTDIR%",
+    "latex-workshop.latex.recipe.default": "lastUsed",
+    "latex-workshop.latex.build.enableMagicComments": false,
+    "latex-workshop.latex.autoClean.run": "onBuilt",
+    "latex-workshop.latex.clean.method": "glob",
+    "latex-workshop.latex.clean.subfolder.enabled": false,
+    "latex-workshop.latex.clean.fileTypes": [
+        "%DOCFILE%.!(bbl|pdf|synctex.gz|*.bbl|*.pdf|*.synctex.gz)"
+    ],
+    "latex-workshop.latex.recipes": [
+        {
+            "name": "LaTeXmk",
+            "tools": ["project-latexmk-pdf"]
+        },
+        {
+            "name": "latexmk (XeLaTeX)",
+            "tools": ["project-latexmk-xe"]
+        },
+        {
+            "name": "PDFLaTeX",
+            "tools": ["pdflatex"]
+        },
+        {
+            "name": "XeLaTeX",
+            "tools": ["xelatex"]
+        },
+        {
+            "name": "BibTeX",
+            "tools": ["pdflatex-aux", "bibtex"]
+        },
+        {
+            "name": "pdflatex -> bibtex -> pdflatex*2",
+            "tools": ["pdflatex", "bibtex", "pdflatex", "pdflatex"]
+        },
+        {
+            "name": "xelatex -> bibtex -> xelatex*2",
+            "tools": ["xelatex", "bibtex", "xelatex", "xelatex"]
+        }
+    ],
+    "latex-workshop.latex.tools": [
+        {
+            "name": "pdflatex",
+            "command": "pdflatex",
+            "args": [
+                "-synctex=1",
+                "-interaction=nonstopmode",
+                "-file-line-error",
+                "-recorder",
+                "-output-directory=%OUTDIR%",
+                "%DOCFILE_EXT%"
+            ]
+        },
+        {
+            "name": "xelatex",
+            "command": "xelatex",
+            "args": [
+                "-synctex=1",
+                "-interaction=nonstopmode",
+                "-file-line-error",
+                "-recorder",
+                "-output-directory=%OUTDIR%",
+                "%DOCFILE_EXT%"
+            ]
+        },
+        {
+            "name": "pdflatex-aux",
+            "command": "sh",
+            "args": [
+                "%WORKSPACE_FOLDER%/.vscode/prepare-bibtex-aux.sh",
+                "%OUTDIR%",
+                "%DOCFILE%",
+                "%DOCFILE_EXT%"
+            ]
+        },
+        {
+            "name": "bibtex",
+            "command": "bibtex",
+            "args": ["%OUTDIR%/%DOCFILE%"]
+        },
+        {
+            "name": "project-latexmk-pdf",
+            "command": "latexmk",
+            "args": [
+                "-pdf",
+                "-synctex=1",
+                "-interaction=nonstopmode",
+                "-file-line-error",
+                "-outdir=%OUTDIR%",
+                "%DOCFILE_EXT%"
+            ]
+        },
+        {
+            "name": "project-latexmk-xe",
+            "command": "latexmk",
+            "args": [
+                "-xelatex",
+                "-synctex=1",
+                "-interaction=nonstopmode",
+                "-file-line-error",
+                "-outdir=%OUTDIR%",
+                "%DOCFILE_EXT%"
+            ]
+        }
+    ]
+}

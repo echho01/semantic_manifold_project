@@ -2,13 +2,13 @@
 
 [Letter 主稿（拟投 IEEE Communications Letters）](../main.tex) · [论文 PDF](../build/main.pdf) · [书目](../ref.bib) · [实验矩阵及运行记录](EXPERIMENTS.md)
 
-本工作固定语义度量 $g$，把编码曲面 $F$（诱导度量 $h$）当作率失真问题的变量。主稿推出两个泛函：各向同性数字编码器的等距亏量 $\Lambda[h]$（含一阶变分、极小元和任务无关方向的各向异性推论），以及模拟映射的面积–reach–功率界。有限码本上的可吸收判据与超额恒等式是它的离散对应。交互秩定理、单一欧氏曲面推论和谱曲面表已从主稿移出，推导、结果和测试仍保留在本目录。
+5 页稿把 MSA 作为直接训练目标。定理 1 分离方向与空间尺度，命题 1 把谱比转成方向码率下界，二维下逐点换算再平均给出精确值。参见[两稿复现说明](../../SUBMISSION.md)。
 
 | 数学问题 | 内容与来源 |
 |---|---|
-| [变分曲面泛函：等距亏量、维数、面积与 reach](derivations/variational_surface.md) | 主稿定理 1–2、命题 1、推论 1 的完整证明，曲面能控制哪种曲率，两种分辨率区的数值核对 |
-| [编码几何与码字质量的可识别性](derivations/encoder_identifiability.md) | 主稿命题、双中心化实测量、离散一阶变分与残差映射伸缩界 |
-| [交互残差、超额恒等式与交互秩](derivations/interaction_rank.md) | （超额恒等式在主稿命题 2；交互秩部分不在主稿）相对 Blahut 最优的精确超额与 $\epsilon^2/(2\ln2)$ 上界、点积编码头的秩判据、单一欧氏曲面的负型条件、谱曲面 |
+| [变分曲面泛函：等距亏量与分解](derivations/variational_surface.md) | 单一尺度下的早期推导；面积–reach–功率定理也在此，已移出主稿 |
+| [编码几何与码字质量的可识别性](derivations/encoder_identifiability.md) | 早期命题、双中心化实测量、离散一阶变分与残差映射伸缩界 |
+| [交互残差、超额恒等式与交互秩](derivations/interaction_rank.md) | 相对 Blahut 最优的精确超额与 $\epsilon^2/(2\ln2)$ 上界、点积编码头的秩判据、单一欧氏曲面的负型条件、谱曲面 |
 | [连续编码曲面与有限实现](derivations/surface_variation.md) | 早期变分模型中的材料导数、测度、似然接收机及任务失配 |
 | [参考几何与率失真核展开](derivations/geometry_and_rate.md) | main 分支的内在与外在损失、曲率系数、匹配上下界 |
 | [高码率码点分配](derivations/allocation.md) | 固定码本规模、熵约束及局部胞元近似 |
@@ -16,9 +16,13 @@
 
 | 实验 | 可复现入口与证据 |
 |---|---|
-| 模拟映射：等功率等 reach 下的等距与压扩曲面 | [计算](experiments/analog_mapping.py) · [测试](tests/test_variational.py) · [结果](results/analog_mapping.json) · 主稿表 `tab:analog` |
-| ResNet-18 特征：原始曲面、学习曲面与等距参照在相同失真处的超额码率（3 个种子） | [计算](experiments/raw_surface.py) · [结果](results/raw_surface.json) · 主稿表 `tab:real` |
-| 720 态圆与环面：等距亏量、密度区与几何区、各向异性推论 | [计算](experiments/surface_functional.py) · [测试](tests/test_variational.py) · [结果](results/surface_functional.json) · [主稿图 1](../figures/surface_functional.png) |
+| 弦长核与最优温度 | [新实验](experiments/local_scale.py) · [结果](results/local_scale.csv) · [图 1](../figures/defect_components.pdf) |
+| MSA 的码率界、独立训练与信道表现 | [原训练](../../experiments/MSA与编码曲面/MSA独立训练1213/train.py) · [复算](experiments/msa_rate.py) · [逐条件结果](results/msa_rate.csv) · [图 2](../figures/msa_gain.pdf) |
+| CIFAR-100 投影和链路对照 | [计算](../../experiments/cifar_controls.py) · [结果](results/projection.csv) · [图 3](../figures/link_gain.pdf) |
+| 模拟映射：等功率等 reach 下的等距与压扩曲面 | [计算](experiments/analog_mapping.py) · [测试](tests/test_variational.py) · [结果](results/analog_mapping.json) |
+| ResNet-18 特征：原始曲面、学习曲面与等距参照在相同失真处的超额码率（3 个种子） | [计算](experiments/raw_surface.py) · [结果](results/raw_surface.json) |
+| 720 态圆与环面：等距亏量、密度区与几何区、各向异性推论 | [计算](experiments/surface_functional.py) · [测试](tests/test_variational.py) · [结果](results/surface_functional.json) |
+| 真实特征上四种目标的亏量分解与 6 符号 BPSK 等互信息比较 | [训练](../../experiments/MSA与编码曲面/三种亏量训练1213/train.py) · [汇总](../../experiments/MSA与编码曲面/三种亏量训练1213/summary.csv) · [几何分解](../../experiments/MSA与编码曲面/三种亏量训练1213/geometry.csv) · [绘图](make_figures.py) · 主稿表 `tab:geo`、`tab:rx`，图 2、3 |
 | 96 点圆周的固定、曲面、密度、联合与 BA 对照 | [复现](experiments/reproduce_early.py) · [绘图](experiments/plot_circle_ablation.py) · [各斜率数据](code/results/early_surface/G5_geometry_density.csv) · [等失真结果](code/results/early_surface/reproduced.json) |
 | 96 点圆周的交互谱、弦长曲面与 $d$ 维谱曲面的等失真码率 | [计算](experiments/interaction_rank.py) · [随机实例检验](tests/test_interaction.py) · [结果](results/interaction_rank.json) |
 | 连续球面、旋转曲面和投影噪声 | [计算程序](code/synthetic/run_paper1.py) · [设置和数值误差](notes/fixed_geometry_experiments.md) · [原始数值](code/results/paper1/results.json) |

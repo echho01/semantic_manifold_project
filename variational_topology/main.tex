@@ -1,325 +1,288 @@
-\documentclass[10pt,conference]{IEEEtran}
-\usepackage{amsmath,amssymb,booktabs,graphicx,cite}
-\usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning}
-\usepackage[hidelinks]{hyperref}
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts,bm,amsthm}
+\usepackage{algorithmic}
+\usepackage{algorithm}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{array,multirow,booktabs}
+\usepackage{stfloats}
+\usepackage{url}
+\usepackage{balance}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\allowdisplaybreaks[4]
+
 \newtheorem{proposition}{Proposition}
 \newtheorem{theorem}{Theorem}
 \newtheorem{corollary}{Corollary}
+\newtheorem{lemma}{Lemma}
 \newcommand{\E}{\mathbb E}
-\newcommand{\Dgm}{\operatorname{Dgm}}
-\newcommand{\Aut}{\operatorname{Aut}}
-\newcommand{\Inf}{\operatorname{Inf}}
-\title{Variational Topology Protection and Power Allocation for Wireless Semantic Image Transmission}
-\author{} % Insert the author block appropriate to the selected conference.
+\DeclareMathOperator{\coker}{coker}
+\DeclareMathOperator{\VR}{VR}
+\DeclareMathOperator{\cone}{cone}
+
+\title{Preserving Received Topology over Finite Alphabets\\by Blockwise Index Selection
+\thanks{This work was supported in part by the National Natural Science Foundation of China under Grants 62595731, 62293484 and 62621006, and the Program of Jiangsu Province under Grant NTACT-2024-Z-001.}}
+\author{\IEEEauthorblockN{Fan Gao$^{1,2}$, Youzheng Wang$^{1,2}$, Zhijin Qin$^{1,2}$, and Xiaoming Tao$^{1,2}$}
+\IEEEauthorblockA{\textit{$^1$Beijing National Research Center for Information Science and Technology (BNRist), Tsinghua University, Beijing, China} \\
+\textit{$^2$Department of Electronic Engineering, Tsinghua University, Beijing, China} \\
+gaof23@mails.tsinghua.edu.cn, \{yzhwang, qinzhijin, taoxm\}@tsinghua.edu.cn}}
+
+
 \begin{document}
 \maketitle
 \begin{abstract}
-A persistence diagram can survive wireless transmission intact even when the receiver connects the wrong pair of named locations. We formulate the preservation of spatial connectivity over a semantic image link as a variational problem. The \emph{relation functional} is the probability that a connectivity query between two named locations is answered differently on the source and reconstructed images. We derive its exact first variation: near any generic score field it is a weighted $\ell^1$ norm whose weights---the \emph{critical loads}---count the location pairs first connected by each pixel and follow from one union--find sweep; for binary images it is a pixel influence. Conversely, diagram functionals are constant on automorphism orbits of the readout graph and move only critical vertices. On an orbit the relation rate--distortion function has a closed form and reaches three bits on the square grid, where the diagram rate vanishes. A converse ties multiple queries to one transmission, and the variation yields a closed-form power allocation. On 320 Omniglot glyphs, reflection preserves every diagram while changing 77.82\% of foreground query answers; 5\% of the pixels carry 65.6\% of the influence, and an influence-weighted BPSK allocation lowers relation risk at 6~dB to 3.6\% of its uniform-power value while more than doubling pixel error rate. On DeepGlobe road masks the allocation lowers relation risk to 4--11\% of its uniform-power value. Used to train a learned JSCC codec, the relation functional lowers relation risk across all bandwidths and channels---by 2.5--2.7\% on glyphs and 11--12\% on road maps on average---at unchanged PSNR, whereas a diagram loss leaves it unchanged.
+Two samples decoded to the same codeword merge at distance zero, even when they belong to different source clusters. We quantify this effect by decomposing the first-degree representation topology divergence into the symmetrized RTD-Lite merge cost and a loop term. We derive lower bounds from the received collision pattern and the alphabet size, and relate the merge cost to the probability of answering a connectivity query incorrectly. For merge-aware blockwise index selection, our encoder jointly selects indices for a block with at most 10\% extra clean mean squared error over nearest-anchor assignment. At 64 codewords, cross-barcode minimization reduces the discrepancy by 15.7\% on four synthetic sources and about 25\% on 16-point CIFAR-100 feature blocks. Pooling four blocks at the receiver leaves only a 1.4\% reduction. Joint tree optimization over all 64 samples recovers a 13.6--13.9\% reduction on a clean link and 8.5--8.6\% under 10 dB Rayleigh fading. At the same six symbols per sample, directly optimizing pairwise connectivity lowers the query error by 18.0\% under fading, with a smaller 3.1\% reduction in cross-barcode length.
 \end{abstract}
 \begin{IEEEkeywords}
-Calculus of variations, connectivity, joint source--channel coding, persistent homology, rate--distortion theory, semantic communication.
+Semantic communication, vector quantization, persistent homology, minimum spanning trees, index assignment.
 \end{IEEEkeywords}
 
 \section{Introduction}
-A map receiver may need to decide whether two marked intersections lie on the same route, or a glyph receiver whether two strokes meet. While the number and lifetimes of connected components capture global structure, they discard vertex identities and cannot tell which named locations belong to each component. This distinction matters when an encoder uses a fixed budget of noisy symbols: a receiver can reconstruct a structurally plausible image yet answer a specific connectivity query incorrectly.
+A receiver groups a batch of feature vectors by connecting pairs closer than a threshold. Two samples assigned the same reconstruction are connected at every threshold. When they belong to different parts of the source cloud, this single collision may join entire clusters too early. A transmitter minimizing the squared error of each sample separately has no direct incentive to preserve the sequence of cluster merges.
 
-Deep joint source--channel coding (DeepJSCC) trains neural image-to-symbol maps and decoders over physical channels \cite{bourtsoulatze2019deep}. TopoJSCC adds image-space cubical persistence and batchwise latent Vietoris--Rips persistence \cite{erak2026topojscc}, TopoCode sends persistence descriptors as side information \cite{guo2025topocodetopologicallyinformederror}, and topological autoencoders match critical edges of finite metric spaces \cite{moor2020topological}. Maximin affinity learning supervises connectivity through minimax path bottlenecks \cite{turaga2009malis}, while semantic rate--distortion models place fidelity criteria on task variables \cite{liu2022indirect,Stavrou_2023}. Although persistence functionals admit a first variation in which each diagram point moves with its critical simplex \cite{carriere2021optimizing}, they have three limits as variational criteria for communication: they are constant on symmetry orbits of the readout, they weight every merge event equally regardless of how many location pairs depend on it, and on a latent batch they describe a sample cloud rather than an identified manifold. We therefore take as our functional the disagreement of connectivity answers between named locations, which preserves identity, weights each pixel by the pairs it bridges, and is evaluated on a fixed readout graph without a manifold atlas. Our contributions are:
-\begin{itemize}
-\item \emph{Functional and variation.} The relation functional and its exact threshold-integrated form (Proposition~\ref{prop:risk}), its first variation at generic fields via union--find critical loads (Theorem~\ref{thm:loads}), and directional derivatives and binary pixel influences (Proposition~\ref{prop:influence}).
-\item \emph{What diagrams forget.} Invariance of diagram functionals on automorphism orbits (Proposition~\ref{prop:aut}) and a closed-form relation rate--distortion function on an orbit (Theorem~\ref{thm:orbit}).
-\item \emph{Resources.} A multi-query converse with fading corollaries (Theorem~\ref{thm:converse}, Corollary~\ref{cor:channel}) and a closed-form variational BPSK power allocation (Proposition~\ref{prop:alloc}).
-\item \emph{Evidence.} Exact evaluations on real glyphs for orbit rates, influence maps and the first-order law, uncoded BPSK allocation experiments with controls on glyphs and DeepGlobe road maps, and learned JSCC codecs over five bandwidths, two channels and three seeds.
-\end{itemize}
+Task-oriented communication places the cost of reconstruction at the receiver \cite{gunduz2023beyond,xie2021deepsc}. For structural tasks this cost can involve multiple samples. Topological autoencoders match critical edges of the input and latent clouds \cite{moor2020topological}. Representation topology divergence (RTD) compares filtrations on corresponding samples \cite{barannikov2022rtd}, and RTD autoencoders use its cross-barcode lengths during training \cite{trofimov2023rtdae}. TopoJSCC incorporates persistent homology in joint source--channel coding \cite{erak2026topojscc}. A digital link introduces an additional decision between the continuous representation and the receiver. Each observation must select an index, and the detector can only return an element of a finite alphabet.
 
-\section{System Model and Problem Formulation}
-\subsection{Wireless image link}
-Fig.~\ref{fig:system} shows the link. A source image $X\in[0,1]^{H\times W}$ of $n=HW$ pixels is mapped to $k$ complex symbols $Z$ with $\|Z\|^2=k$ at bandwidth ratio $\rho=k/n$. The receiver observes
+Consider two possible choices of this index. One gives a slightly smaller reconstruction error but collides with a distant sample. The other preserves the separation between clusters. How much does the collision cost, and when should the transmitter choose the second index? The answer depends on the other members of the receiver's batch. A pairwise distance approximation can penalize every changed distance, whereas connectivity changes only at specific edges.
+
+We address these questions for the first cross-barcode of a hard digital link. First, we identify the part of RTD due to component mergers and isolate a nonnegative remainder due to loops. This identifies when the spanning-tree comparison in RTD-Lite \cite{tulchinskii2025lite} captures the entire discrepancy. The same calculation bounds the discrepancy forced by any realized partition of the samples into received codewords. We derive a weaker bound that applies to every encoder and detector with a given alphabet size. Second, we convert the decomposition into merge-aware blockwise index selection, a constrained block encoder that can use either spanning trees or the full cross-barcode. Third, we relate the merge cost to the probability of answering a connectivity query incorrectly. We compare both objectives with critical-edge matching at a common payload and fidelity budget. Experiments on synthetic sources and image features reveal a strong dependence on which samples the receiver evaluates jointly.
+
+\section{A Finite-Alphabet Link}
+\subsection{Samples and reconstruction}
+A source block consists of $n$ semantic vectors $z_i\in\mathbb R^d$ with a common ordering at both terminals. The terminals share an ordered alphabet $\mathcal Z=(u_1,\ldots,u_M)$. The transmitter chooses $j=(j_1,\ldots,j_n)\in[M]^n$, possibly jointly across samples. The noiseless reconstruction of $i$ is $u_{j_i}$, and the receiver outputs $u_{\hat j_i}$ after hard detection. Our reconstruction cost is
 \begin{equation}
- V=(Y,h),\qquad Y=hZ+N,\quad N\sim\mathcal{CN}(0,\sigma^2I_k),
+ D(j)=\frac1n\sum_{i=1}^n\|z_i-u_{j_i}\|^2.
+ \label{eq:d}
 \end{equation}
-at per-symbol SNR $1/\sigma^2$. AWGN has $h=1$; coherent block Rayleigh fading draws one $h\sim\mathcal{CN}(0,1)$ per image, known to the receiver. A decoder returns $\hat X$ from $V$. The functional, its variation and the converse hold for any codec. Two instances are evaluated:
+We keep the order of the codewords and their binary labels fixed throughout. For $M=2^B$ we transmit the natural binary label of $j_i-1$ with $B$ unit-energy binary phase-shift keying (BPSK) symbols. A block therefore costs $nB$ symbols, independent of the encoder's search.
 
-\emph{Per-location link.} For binary $X$ and $k=n$, pixel $v$ is sent as one BPSK symbol with power $p_v>0$ ($\sum_vp_v=n$) and decoded by its sign. The sole design variable is the power allocation $p$, which may depend on the image without being signaled to the detector.
+For any ordered cloud $X$ let $d(X)$ be its Euclidean distance matrix divided by the empirical 90th percentile of all $n^2$ entries. If the percentile is zero we retain the original distances. We write $A=d((z_i)_i)$, $Q(j)=d((u_{j_i})_i)$ and $R=Q(\hat j)$. Normalizing the two clouds separately removes overall scale when both percentiles are positive. We evaluate \eqref{eq:d} in the original units.
 
-\emph{Learned codec.} A convolutional encoder $f_\theta$ produces $k=\rho n$ symbols in $J$ groups of lengths $k_j$, each normalized to unit mean energy per image and scaled by a shared power $p_j>0$ ($\sum_jk_jp_j=k$). The decoder $g_\phi$ forms $\hat X=g_\phi(\tilde Z)$ from $\tilde Z=Y$ in AWGN or from the linear MMSE estimate $\tilde Z=h^*Y/(|h|^2+\sigma^2)$ under fading.
+\subsection{Topology of corresponding samples}
+Let $A,B'$ be any two such matrices and $C=\min(A,B')$ entrywise. For a matrix $X$ let $K_X(t)$ be the clique complex on edges with $X_{ij}\le t$, including all vertices. This Vietoris--Rips construction also applies to $C$ without requiring a triangle inequality. Since $K_A(t)\subseteq K_C(t)$, the inclusion induces maps $i^A_{k,t}$ on homology over $\mathbb F_2$.
+
+We use the mapping cone of this inclusion as in RTD \cite{barannikov2022rtd}. Its degree-$k$ chains consist of a $k$-chain of $K_C$ and a shifted $(k-1)$-chain of $K_A$. The boundary maps $(x,y)$ to $(\partial x+y,\partial y)$, with $y$ included in $K_C$. Write $r_1(A,B')$ for the sum of degree-one interval lengths in the resulting filtration and define
+\begin{equation}
+ T_1(A,B')=\tfrac12\{r_1(A,B')+r_1(B',A)\}.
+ \label{eq:T}
+\end{equation}
+The criterion of interest is $T_1(A,R)$. It compares the same sample identities across the link. Relabeling just one cloud leaves its ordinary persistence diagram unchanged and can alter \eqref{eq:T}. The cone of the identity is acyclic, giving $T_1(A,A)=0$.
+
+At each threshold $t$ the cone exact sequence \cite{barannikov2022rtd} gives
+\begin{equation}
+ \dim H_1(\mathrm{Cone}_t^A)=
+ \dim\ker i^A_{0,t}+\dim\coker i^A_{1,t}.
+ \label{eq:cone}
+\end{equation}
+The kernel counts independent component distinctions lost on adding edges to $K_A$. The cokernel counts independent loop classes in $K_C$ outside the image of $H_1(K_A)$. Both contributions can be present in a single cross-barcode. Integrating the left side over $t\ge0$ counts the lifetime of each bar once. All bars have finite length because the two complexes eventually become identical simplices.
+
+\section{What Collisions Cost}
+\subsection{An exact decomposition}
+Let $L(X)$ denote the total weight of a minimum spanning tree (MST) on the complete graph weighted by $X$. Zero-weight edges between copies of a codeword are retained. Let $\beta_X(t)$ count the components of $K_X(t)$. Kruskal's algorithm gives
+\begin{equation}
+ L(X)=\int_0^\infty(\beta_X(t)-1)\,dt.
+ \label{eq:mst}
+\end{equation}
+Indeed, the number of tree edges above $t$ is $\beta_X(t)-1$ even when edge weights tie.
+
+\begin{proposition}[Merge and loop costs]\label{prop:split}
+For $C=\min(A,R)$ the received discrepancy satisfies
+\begin{align}
+ T_1(A,R)&=S(A,R)+V(A,R),\label{eq:split}\\
+ S(A,R)&=\tfrac12\{L(A)+L(R)\}-L(C),\label{eq:S}\\
+ V(A,R)&=\tfrac12\sum_{X\in\{A,R\}}\int_0^\infty
+       \dim\coker i^X_{1,t}\,dt .\label{eq:loops}
+\end{align}
+Both costs are nonnegative.
+\end{proposition}
+\begin{IEEEproof}
+The inclusions preserve all vertices, so $i^X_{0,t}$ is onto. Its kernel dimension equals $\beta_X(t)-\beta_C(t)$. By \eqref{eq:mst} the integral of that difference is $L(X)-L(C)$. Integrating \eqref{eq:cone} in both directions and averaging proves the claim.
+\end{IEEEproof}
+
+For these normalized matrices, $L(A)-L(C)$ is the directed RTD-Lite score \cite{tulchinskii2025lite}. Its symmetric average $S$ accounts for the full $T_1$ exactly when the loop maps in both directions are onto for almost every threshold. For instance, this holds whenever $K_C(t)$ has no first homology at any scale.
+
+On a region where filtration order and persistence pairings stay fixed, a bar contributes its death weight minus its birth weight, with derivatives supported on the corresponding critical simplices \cite{carriere2021optimizing,trofimov2023rtdae}. The merge term has a simpler description. Under a fixed strict ordering of edge weights, a perturbation of $R$ changes $S$ through the tree of $R$ with coefficient $1/2$ and through the tree of $C$ with coefficient $-1$ on edges supplied by $R$. A change of index can simultaneously move several edges, change the normalization and break ties. We recompute the trees after each candidate change.
+
+\subsection{Bounds from collisions and alphabet size}
+Let $\pi$ partition the samples by equality of their received coordinates. Define $A^\pi$ by setting all within-cell entries of $A$ to zero and retaining the other entries. Write $a_1\le\cdots\le a_{n-1}$ for the sorted source MST weights.
+\begin{theorem}[Collision bound]\label{thm:collision}
+If $\pi$ has $u$ cells and the alphabet contains $M$ codewords, then for every realized channel output
+\begin{align}
+ T_1(A,R)&\ge S(A,R)\ge B_\pi(A),\label{eq:coll}\\
+ B_\pi(A)&:=\tfrac12[L(A)-L(A^\pi)]\nonumber\\
+ &\ge \tfrac12\sum_{i=1}^{n-u}a_i
+ \ge \underbrace{\tfrac12\sum_{i=1}^{(n-M)_+}a_i}_{B_M(A)}.
+ \label{eq:bound}
+\end{align}
+An empty sum equals zero.
+\end{theorem}
+\begin{IEEEproof}
+The forward merge contribution is $(L(A)-L(C))/2$. It is bounded below by $B_\pi(A)$ because $C\le A^\pi$ entrywise. The reverse contribution and $V$ are nonnegative. Contract the $u$ cells in the source tree. The resulting connected multigraph contains a spanning tree of $u-1$ edges. Together with zero-weight edges inside the cells this gives a tree for $A^\pi$ costing at most the sum of the $u-1$ largest $a_i$. Subtraction gives the first sum. Finally $u\le M$.
+\end{IEEEproof}
+
+The alphabet bound survives expectation over channel noise and randomized encoding. It is positive for distinct source points when $M<n$. Even when $M\ge n$, $B_\pi$ can detect costly collisions. For a single colliding pair $i,j$, adding a free edge to the source tree removes the heaviest edge on their tree path. Thus $2B_\pi$ equals their single-linkage merge level. For multiple pairs, the contraction automatically avoids counting the same lost distinction twice.
+
+The factor $1/2$ can be attained. Take four points in two pairs with distances $a,b$ within the pairs and $c$ across them, where $0<a<b<c=1$. Map each pair to one of two unit-separated anchors. Both normalizers are one. Here $C=R$ and the threshold components are cliques, so $V=0$ and $T_1=(a+b)/2=B_2$. For general data, the residual above $B_\pi$ includes changed merges between distinct cells and the loop term. The bound can therefore be loose even for a fixed partition.
+
+\subsection{Which merges matter to a receiver?}
+Suppose the receiver draws a pair of distinct indices uniformly and asks if the vertices are connected at a threshold drawn uniformly on $[0,1]$. Write $\bar X=\min(X,1)$ entrywise, without renormalization. For paths $p$ between vertices, define
+\begin{equation}
+ m_X(i,j)=\min_{p:i\leadsto j}\max_{e\in p}\bar X_e .
+ \label{eq:bottleneck}
+\end{equation}
+This is the largest clipped weight on the MST path. Removing its heaviest edge defines a cut that every competing path must cross at equal or greater cost. Reversing distances to affinities $1-\bar X_e$ gives the maximin connectivity used in MALIS \cite{turaga2009malis}. Here the source supplies the target for every threshold. The answers differ precisely between the two merge levels, up to endpoints. Thus the error probability is
+\begin{equation}
+ E_{\rm pair}(A,R)=\frac{1}{N}\sum_{i<j}|m_A(i,j)-m_R(i,j)|,
+ \quad N=\binom n2 .
+ \label{eq:pair}
+\end{equation}
+
+\begin{proposition}[Pair error]\label{prop:pair}
+Let $S_1=S(\bar A,\bar R)$ and $n\ge2$. Then
+\begin{equation}
+ 2S_1\le N E_{\rm pair}(A,R)
+ \le 2\lfloor n^2/4\rfloor S_1 .
+ \label{eq:pairbound}
+\end{equation}
+\end{proposition}
+\begin{IEEEproof}
+At a fixed $t<1$, let $P_X$ be the set of connected unordered pairs. Add the edges of $K_R(t)$ to $K_A(t)$ one by one. Exactly $\beta_A(t)-\beta_C(t)$ additions join distinct components. Each such edge witnesses a distinct pair in $P_R\setminus P_A$. Conversely, merging components of sizes $u,v$ adds $uv\le\lfloor n^2/4\rfloor$ pairs to the current set. Since $P_R\setminus P_A\subseteq P_C\setminus P_A$, this bounds its size from above by $\lfloor n^2/4\rfloor$ times the number of joins. Interchanging $A$ and $R$ and summing gives bounds on the size of the symmetric difference. Its integral over $[0,1]$ is $NE_{\rm pair}$. By \eqref{eq:mst}, the integral of the two join counts is $2S_1$.
+\end{IEEEproof}
+
+Consider a bridge between two internally connected groups. Moving the merge from $t$ to $t+\epsilon\le1$ with all other merge levels fixed costs $\epsilon/2$ in $S_1$ if only that edge changes. For 64 samples a split of 1 and 63 changes 63 pair answers over this interval. A split of 32 and 32 changes 1024. Thus even a single critical edge can separate the priorities of two receivers by a factor exceeding sixteen.
+
+\section{Blockwise Index Selection}
+\subsection{A fidelity budget}
+Assume the transmitter has access to $z_i$, for example through a frozen task head. Let $j^0$ assign each sample its nearest semantic anchor and let $D_0=D(j^0)$. Given a relative allowance $\rho\ge0$, merge-aware blockwise index selection solves approximately
+\begin{equation}
+ \min_{j\in[M]^n} J(A,Q(j))
+ \quad\text{subject to}\quad D(j)\le(1+\rho)D_0.
+ \label{eq:search}
+\end{equation}
+The full cross-barcode objective (Cone) is $J=T_1$. The cheaper MST merge objective (Tree) uses $J=S$. Both evaluate the cloud of hard reconstruction indices before transmission. The constraint holds for that cloud. We measure $D(\hat j)$ and $T_1(A,R)$ separately after transmission. Neither method uses instantaneous channel state.
+
+\subsection{Critical edges and pair decisions}
+To isolate the effect of the objective we also adapt the symmetric critical-edge loss of topological autoencoders \cite{moor2020topological} to hard index selection. With $\mathcal T_X$ a deterministically selected MST of $X$, the critical-edge objective (Edge) is
+\begin{equation}
+ J_{\rm edge}(A,Q)=\frac{1}{2(n-1)}
+ \sum_{X\in(A,Q)}\sum_{e\in\mathcal T_X}(A_e-Q_e)^2 .
+ \label{eq:edge}
+\end{equation}
+An edge common to both trees contributes twice. This loss controls the largest error in a merge level. Indeed, let $\delta$ be the largest absolute weight change on the union of the trees. Using the path in $\mathcal T_A$ as a candidate in $Q$ gives $m_Q(i,j)\le m_A(i,j)+\delta$ since clipping is nonexpansive. The reverse path comparison gives
+\begin{equation}
+ \max_{i<j}|m_A(i,j)-m_Q(i,j)|
+ \le\delta\le\sqrt{2(n-1)J_{\rm edge}} .
+\end{equation}
+Edge can therefore spend part of the distortion allowance on an edge whose endpoints already have a substitute path. The connectivity-query objective (Pair) uses $J=E_{\rm pair}(A,Q)$ directly. It assigns weight to each affected pair through \eqref{eq:pair}. We compute its minimax paths by the Floyd recurrence with minimum and maximum in place of minimum and addition, in $O(n^3)$ time per candidate.
+
+\subsection{Search and implementation}
+For each sample we list the four closest anchors in order of squared distance, or all anchors for $M<4$. Starting at $j^0$, we make two passes through the samples in block order. For each candidate replacement, we first check the budget by updating one summand of \eqref{eq:d}. We then form the normalized candidate cloud and accept a feasible replacement if it decreases the objective by more than $10^{-12}$. Each accepted move preserves feasibility. The final Cone value cannot exceed the nearest assignment's clean discrepancy. For Tree, the change is $\Delta T_1=\Delta S+\Delta V$. A decrease in $S$ can be offset by a larger loop cost.
+
+Each pass tests at most four candidates per sample. With precomputed alphabet distances, dense MST evaluation takes $O(n^2)$ time using Prim's algorithm. Our implementation uses sorted edges and Kruskal's algorithm, with $O(n^2\log n)$ time per feasible candidate. Cone requires edges and triangles for degree one. We use sparse column reduction over $\mathbb F_2$ in both directions \cite{bauer2021ripser}. No decoder modification or additional index is required. The block encoder buffers $n$ source samples, a latency cost that matters when the desired comparison spans many samples.
+
+\section{Experiments}
+\subsection{Protocol}
+\emph{Sources.} We use four synthetic distributions. For the ring and sphere, we normalize isotropic Gaussian vectors in two and three dimensions and multiply their radii by $1+\mathcal N(0,0.015^2)$. Two moons comprise two unit semicircles offset by $(1,0.5)$ with opposite orientations and Gaussian jitter of standard deviation 0.035. The bridge joins two planar Gaussian clusters centered at $(\pm1,0)$ with standard deviation 0.24. For 12\% of points we replace the first coordinate by a uniform draw on $[-1,1]$ and shrink the second by 0.15. Each source supplies 4096 fitting points. We take nested prefixes of the fitting set as alphabets and use 2048 disjoint test points per source. Source and block order are fixed across methods.
+
+For real features we use frozen ResNet-18 (R) and MobileNetV3-Small (M) embeddings of CIFAR-100 from SEMASIA \cite{semasia}. For each unit feature $x$, the transmitter computes $z=(2\sqrt{q(x)},\sqrt{0.1}\,x)$ with a 20-way coarse-label posterior $q$. Multinomial logistic regression with inverse regularization 10 uses 8192 training images, and temperature fitting uses a separate 2048. The first 64 fitting vectors form the alphabet. The test pool contains 2048 randomly ordered images from the official test set. Both backbones use identical sample IDs. At $n=16$ this gives 128 nonoverlapping blocks per source, and at $n=64$ it gives 32.
+
+\emph{Comparisons.} Nearest minimizes $D$ sample by sample. A geometric control (Stress) uses $\|A-Q(j)\|_F^2$ in \eqref{eq:search}. All searches use identical candidate sets, pass counts and distortion allowances. We set $\rho=0.10$ unless varied. The primary metric is mean $T_1$ per evaluation block. Relative changes compare means at the same block size. We also report the realized squared distortion and its clean baseline. We average the four synthetic sources with equal weight.
+
+\emph{Channel.} At $M=64$ we simulate six BPSK symbols per sample under additive white Gaussian noise (AWGN) at 5 dB and coherent Rayleigh fading at 10 dB. For symbol SNR $\gamma$, hard decisions flip each bit with conditional probability $Q_{\rm G}(\sqrt{2\gamma G})$, where $Q_{\rm G}$ is the Gaussian upper tail. The gain $G$ equals one under AWGN and is unit exponential under fading, shared by the six symbols of one sample and independent across samples. We average 16 matched noise draws per block. Paired percentile intervals resample whole blocks 5000 times after averaging noise. The intervals describe sampling variation for the fixed alphabet and fitted head.
+
+\subsection{What the alphabet forces}
 \begin{figure}[t]\centering
-\begin{tikzpicture}[font=\footnotesize,>={Stealth[length=1.6mm]},
- box/.style={draw,rounded corners=1pt,minimum height=5.2mm,inner sep=2.2pt},node distance=4.6mm]
-\node (x) {$X$};
-\node[box,right=of x] (enc) {encoder, $p$};
-\node[box,right=6.5mm of enc] (ch) {$hZ+N$};
-\node[box,right=6.5mm of ch] (dec) {decoder};
-\node[right=of dec] (xh) {$\hat X$};
-\node[box,below=5.5mm of ch] (ev) {readout $B_{\cdot}(L)$ on $G$,\ \ $L\sim\nu$};
-\draw[->] (x)--(enc);
-\draw[->] (enc)--node[above]{$Z$}(ch);
-\draw[->] (ch)--node[above]{$V$}(dec);
-\draw[->] (dec)--(xh);
-\draw[->] (x) |- (ev);
-\draw[->] (xh) |- (ev);
-\node[below=3.2mm of ev] (risk) {$\Pr[B_X(L)\ne B_{\hat X}(L)]$};
-\draw[->] (ev)--(risk);
-\end{tikzpicture}
-\caption{Semantic image link with $k$ channel uses. The evaluator applies the same named queries to the source and to the reconstruction. Queries are never sent to the decoder.}
-\label{fig:system}\end{figure}
+\includegraphics[width=\columnwidth]{figures/alphabet.pdf}
+\caption{Noiseless transmission of 16-point synthetic blocks. The same source-only lower bound $B_M$ appears in both panels. $B_\pi$ additionally uses the observed collision pattern.}
+\label{fig:alphabet}\end{figure}
+Fig.~\ref{fig:alphabet} separates the effect of alphabet size from that of index selection. With eight codewords the source-only bound is 0.403. Nearest attains $T_1=1.355$, of which at least 0.741 follows from its collisions. Cone lowers this collision bound to 0.647 and the discrepancy to 1.194. When $M$ reaches 16 the size bound becomes zero, yet the collision bound is 0.370 for Nearest. Even at 64 codewords Nearest occupies only 13.61 distinct anchors per 16 samples on average.
 
-\subsection{Shared readout and relation functional}
-The knowledge shared by both terminals is a fixed aligned graph $G=(\mathcal V,\mathcal E)$, here the connected image grid with four-neighbor adjacency, and a law $\nu$ on queries $L=(a,b,t)$ in which the threshold $t$ is independent of the endpoints. The score $f_X(v)=1-X(v)$ activates high-intensity strokes or roads early. The answer $B_X(L)$ is one when $a,b$ belong to the same component of the subgraph induced on $\{f_X\le t\}$. Inactive endpoints give answer zero, and for $a=b$ the answer records whether that vertex is active.
+At $M=64$, Nearest, Tree and Cone give discrepancies of 0.433, 0.371 and 0.365. Cone lowers the merge cost from 0.398 to 0.336 and the loop cost from 0.0345 to 0.0292. Thus changes to the merge term explain about 92\% of the total decrease. The average clean squared distortion rises from 0.02133 to 0.02309. The decrease in $T_1$ varies by source, from 0.033 on the ring to 0.145 on the sphere. Under AWGN the mean discrepancy falls from 0.561 to 0.498, and under Rayleigh fading from 0.764 to 0.713.
 
-When $\nu$ does not depend on the source, the \emph{relation functional}
-\begin{equation}
- \mathcal R[\hat f;f]=d_\nu(f,\hat f)=\Pr_{L\sim\nu}\big[B_f(L)\ne B_{\hat f}(L)\big]
-\end{equation}
-is the $L^1(\nu)$ distance between the answer functions of two score fields and is a pseudometric. Its pullback through a decoder, $(z,z')\mapsto d_\nu(g_\phi(z),g_\phi(z'))$, is a relation pseudometric on a learned representation and is defined without inferring the homology of that representation from a finite batch. Theorem~\ref{thm:loads} shows that it is locally a weighted $\ell^1$ norm and not a Riemannian metric. A source-conditioned foreground law defines a directed loss and need not give a pseudometric.
+\emph{Search accuracy.} For six samples and three anchors we enumerate all $3^6$ assignments and retain those meeting the same budget. This check uses 32 disjoint blocks per synthetic source. The mean constrained optimum is 0.729, compared with 0.943 for Nearest, 0.790 for Tree and 0.788 for Cone. Cone recovers 73\% of the average available reduction. Here the alphabet bound is 0.334. The difference between the bound and the constrained optimum measures the additional restrictions of anchor geometry, the fidelity budget and the remaining terms of \eqref{eq:split}.
 
-\subsection{Three distortions and the design problem}
-A code induces the pixel distortion $D_{\rm pix}=\E\|X-\hat X\|_2^2/n$, a diagram distortion $D_{\rm dgm}$ that compares unlabelled persistence diagrams of $f_X$ and $f_{\hat X}$, and the relation distortion $D_{\rm rel}=\E\,\mathcal R[f_{\hat X};f_X]$. The query, the diagrams and the foreground mask are available to the evaluator during learning or measurement and are never sent as side information. The variational design problem at fixed $k$ is
-\begin{equation}
- \min\ D_{\rm pix}+\lambda_QD_{\rm rel}+\lambda_M\E L_{\rm edge}
- \quad\text{s.t.}\ \|Z\|^2=k, \label{eq:problem}
-\end{equation}
-over the free parameters of the link. For the per-location link these are the powers and the problem is solved in closed form to first order (Proposition~\ref{prop:alloc}). For the learned codec they are $(\theta,\phi,p)$, and $L_{\rm edge}$ is the critical-edge regularizer of Section~\ref{sec:train}.
-
-\section{The Relation Functional and Its First Variation}
-\subsection{Integrating the threshold exactly}
-Define the merge level
-\begin{equation}
- m_f(a,b)=\min_{\pi:a\leadsto b}\max_{v\in\pi} f(v),
-\end{equation}
-where the path includes both endpoints, so $m_f(a,a)=f(a)$.
-\begin{proposition}\label{prop:risk}
-Let the threshold have a continuous CDF $F$. For fixed endpoints the two answers disagree with probability
-\begin{equation}
- |F(m_f(a,b))-F(m_{\hat f}(a,b))|, \label{eq:risk}
-\end{equation}
-so $\mathcal R[\hat f;f]=\E_{(a,b)}|F(m_f)-F(m_{\hat f})|$. Moreover $|m_f-m_{\hat f}|\le\|f-\hat f\|_\infty$.
-\end{proposition}
-\begin{IEEEproof}
-A path is active at threshold $t$ precisely when its maximum score is at most $t$, so $B_f=\mathbf 1\{m_f\le t\}$. The answers disagree on the half-open interval between the merge levels. Perturbing $f$ by at most $\epsilon$ in sup norm changes the maximum on each path by at most $\epsilon$, and taking minima in both directions proves the stability statement.
-\end{IEEEproof}
-A uniform threshold on $[0,1]$ turns \eqref{eq:risk} into $|m_f-m_{\hat f}|$. The risk splits as $[F(m_{\hat f})-F(m_f)]_++[F(m_f)-F(m_{\hat f})]_+$, the probabilities that the receiver separates a connected pair and joins a separated pair, which can be weighted differently. With edge weights $\max(f(u),f(v))$, the heaviest edge on the path of any minimum spanning tree (MST) realizes the minimax value, so one tree serves all pairs of an image.
-
-\subsection{Critical loads at a generic field}
-Let $f$ be injective on $\mathcal V$ with smallest gap $\gamma_f$ between two values. Activate the vertices in increasing order of $f$. When $v$ enters it joins the existing components that contain its neighbors, of sizes $n_{v,1},n_{v,2},\dots$, into one component of size $N_v=1+\sum_jn_{v,j}$. Every pair $(a,b)$ is connected for the first time by exactly one vertex $v^\star(a,b)$, and $m_f(a,b)=f(v^\star(a,b))$. The \emph{critical load} of $v$ is the probability $c_f(v)$ that $v^\star(a,b)=v$ for an endpoint pair drawn from $\nu$.
-\begin{theorem}[First variation at a generic field]\label{thm:loads}
-(i) $\sum_vc_f(v)=1$, and for uniform ordered pairs with replacement
-\begin{equation}
- c_f(v)=\big(N_v^2-\textstyle\sum_jn_{v,j}^2\big)/n^2 . \label{eq:load}
-\end{equation}
-(ii) If $\|\delta\|_\infty<\gamma_f/2$, then
-\begin{equation}
- \mathcal R[f+\delta;f]=\sum_{v\in\mathcal V}c_f(v)\,\big|F(f(v)+\delta(v))-F(f(v))\big|, \label{eq:l1}
-\end{equation}
-which is $\sum_vc_f(v)|\delta(v)|$ for a uniform threshold. (iii) For generic $\hat f$ and a uniform threshold, wherever $m_{\hat f}\ne m_f$ on the support of $\nu$,
-\begin{equation}
- \frac{\partial\mathcal R[\hat f;f]}{\partial\hat f(v)}=\E\big[\operatorname{sgn}(m_{\hat f}-m_f)\,\mathbf 1\{v^\star_{\hat f}(a,b)=v\}\big], \label{eq:grad}
-\end{equation}
-and the $\ell^1$ norm of this gradient is at most one.
-\end{theorem}
-\begin{IEEEproof}
-(i) A pair is first connected at the level $m_f(a,b)$, which is the value of a single vertex by injectivity, and $G$ is connected. The pairs first connected by $v$ are those inside its new component that were not inside one earlier component. (ii) A perturbation below half the gap preserves the order of the values, hence the whole activation sequence and the map $v^\star$. Thus $m_{f+\delta}(a,b)=f(v^\star)+\delta(v^\star)$, and Proposition~\ref{prop:risk} gives \eqref{eq:l1}. (iii) The same argument at $\hat f$ gives $\partial m_{\hat f}(a,b)/\partial\hat f(v)=\mathbf 1\{v^\star_{\hat f}(a,b)=v\}$.
-\end{IEEEproof}
-Locally, the relation pseudometric is a weighted $\ell^1$ norm with weights read off the merge tree in one union--find sweep. Because the functional has a kink at the reference, small perturbations cost in proportion to $|\delta(v)|$ rather than its square. Equation \eqref{eq:grad} is the subgradient that the MST walk of Section~\ref{sec:train} backpropagates on sampled pairs.
-
-By contrast, the sublevel $H_0$ diagram of $f$ consists only of values at local minima and at vertices that merge two or more components. A diagram functional moves each such value with a weight that ignores $n_{v,1}n_{v,2}$ and has zero variation at every other vertex, whereas the critical loads \eqref{eq:load} are positive at every vertex: a vertex extending one component has load $(2n_{v,1}+1)/n^2$, and a merge vertex is weighted by the location pairs it connects.
-
-\subsection{General variation and pixel influence}
-\begin{proposition}\label{prop:influence}
-(i) For any $f$ and direction $\delta$, the one-sided derivative of the merge level is
-\begin{equation}
- m_f'(a,b;\delta)=\min_{\pi\in\Pi^\star(a,b)}\ \max_{v\in\pi:\,f(v)=m_f(a,b)}\delta(v),
-\end{equation}
-with $\Pi^\star(a,b)$ the minimax-optimal paths. (ii) For a binary image $x$ let $\Inf_x(v)=d_\nu(x,x\oplus e_v)$ be the relation distance to the image with pixel $v$ flipped. If the pixels flip independently with probabilities $\varepsilon_v$, $S=\sum_v\varepsilon_v$ and $\Lambda=\sum_v\varepsilon_v\Inf_x(v)$, then
-\begin{equation}
- -S\Lambda\ \le\ \E\,d_\nu(x,x\oplus Z)-\Lambda\ \le\ S^2/2 . \label{eq:firstorder}
-\end{equation}
-\end{proposition}
-\begin{IEEEproof}
-(i) $m_f$ is a minimum over finitely many paths of maxima of coordinates, and the directional derivative of a finite maximum (minimum) is the maximum (minimum) over its active terms. (ii) The event that only $v$ flips has probability between $\varepsilon_v(1-S)$ and $\varepsilon_v$. Two or more flips occur with probability at most $S^2/2$, and $d_\nu\le1$.
-\end{IEEEproof}
-Erasing a stroke pixel separates the pairs that it joined, so cut pixels have large influence. A background pixel next to the ink joins or extends the components that it touches, and an isolated one only becomes active itself, with influence $1/n^2$ under uniform pairs. The bound \eqref{eq:firstorder} is a worst case over images.
-
-\section{What Diagrams Forget}
-Let $\Aut(G)$ be the automorphism group of the readout graph and $(f\circ\sigma)(v)=f(\sigma v)$. The square grid has the eight symmetries of the dihedral group.
-\begin{proposition}\label{prop:aut}
-(i) The merge level is symmetric and satisfies $f(a)=m_f(a,a)\le m_f(a,b)$ and $m_f(a,c)\le\max\{m_f(a,b),m_f(b,c)\}$. The sublevel $H_0$ diagram of $f$ is a function of the array $m_f$ that is invariant under relabelling both arguments by any permutation of $\mathcal V$. (ii) For $\sigma\in\Aut(G)$, $m_{f\circ\sigma}(a,b)=m_f(\sigma a,\sigma b)$ and $B_{f\circ\sigma}(a,b,t)=B_f(\sigma a,\sigma b,t)$, and all unlabelled persistence diagrams of $f\circ\sigma$ and $f$ coincide for every complex on which $\sigma$ acts, such as the clique complex of $G$ or the cubical complex of the pixel grid.
-\end{proposition}
-\begin{IEEEproof}
-Concatenating two paths gives the strong triangle inequality. At level $t$ the components are the classes of $m_f(a,b)\le t$ on $\{a:m_f(a,a)\le t\}$. The array therefore determines the merge tree and, by the elder rule, the diagram. A relabelling renames only the leaves. An automorphism maps paths from $a$ to $b$ onto paths from $\sigma a$ to $\sigma b$ and preserves their maxima. It also restricts to isomorphisms of all sublevel complexes that commute with inclusions, so the persistence modules are isomorphic in every degree.
-\end{IEEEproof}
-Every diagram functional therefore vanishes between $f$ and $f\circ\sigma$, while $\mathcal R[f\circ\sigma;f]=\E|F(m_f(a,b))-F(m_f(\sigma a,\sigma b))|$ vanishes only if the merge function is $\sigma$-invariant almost surely.
-
-Let $\Gamma\le\Aut(G)$ and let $\mathcal O=\{x\circ\gamma:\gamma\in\Gamma\}$ be the orbit of a template $x$, with $K=|\mathcal O|$. Assume that $\nu$ is independent of the source and invariant under $(a,b,t)\mapsto(\gamma a,\gamma b,t)$, as for uniform vertex pairs. Let $\varrho_1,\ldots,\varrho_K$ be the values $d_\nu(x,x')$, $x'\in\mathcal O$.
-\begin{theorem}[Orbit rate--distortion]\label{thm:orbit}
-Let $X$ be uniform on $\mathcal O$ and restrict reproductions to $\mathcal O$. Put $\delta_{\max}=K^{-1}\sum_i\varrho_i$. The minimum information for relation distortion at most $\delta$ is, in bits,
-\begin{equation}
- R_Q(\delta)=\log_2K-H_2(P_\beta),\qquad 0\le\delta<\delta_{\max}, \label{eq:orbit}
-\end{equation}
-where $P_\beta(i)\propto2^{-\beta\varrho_i}$ and $\beta\in(0,\infty]$ solves $\sum_iP_\beta(i)\varrho_i=\delta$. For $\delta\ge\delta_{\max}$, $R_Q(\delta)=0$. Every distortion that depends only on unlabelled persistence diagrams is identically zero on $\mathcal O$ and has zero rate.
-\end{theorem}
-\begin{IEEEproof}
-Invariance of $\nu$ and Proposition~\ref{prop:aut} give $d_\nu(g\circ\tau,g'\circ\tau)=d_\nu(g,g')$ for $\tau\in\Gamma$. Since $\Gamma$ permutes $\mathcal O$ transitively, every row and, by symmetry of $d_\nu$, every column of the distortion matrix on $\mathcal O$ is a permutation of $(\varrho_i)$. Let $\varphi(\delta)$ be the maximum entropy of a law $P$ on $K$ points with $\sum_iP(i)\varrho_i\le\delta$. It is concave, nondecreasing, and equal to $H_2(P_\beta)$ below $\delta_{\max}$. Given $\hat X=\hat x$ with conditional distortion $\delta_{\hat x}$, the conditional entropy of $X$ is at most $\varphi(\delta_{\hat x})$, so $I_2(X;\hat X)\ge\log_2K-\varphi(\delta)$ by Jensen's inequality. For achievability draw $\hat X$ uniformly and set $P(x\mid\hat x)\propto2^{-\beta d_\nu(x,\hat x)}$. The normalizer is the same in every column, and the row property makes $X$ uniform. The diagram claim is Proposition~\ref{prop:aut}.
-\end{IEEEproof}
-\begin{corollary}\label{cor:binary}
-For two equally probable templates related by a reflection with $\alpha=d_\nu(x_0,x_1)>0$,
-\begin{equation}
- R_Q(\delta)=
- \begin{cases}
- 1-h_2(\delta/\alpha),&0\le\delta<\alpha/2,\\
- 0,&\delta\ge\alpha/2 .
- \end{cases} \label{eq:binary}
-\end{equation}
-\end{corollary}
-With a trivial stabilizer and full-support $\nu$, only the identity has $\varrho_i=0$ and $R_Q(0)=\log_2|\Gamma|$, up to three bits on the square grid. The theorem fixes the reproduction alphabet and the query law.
-
-\section{Channel Resources}
-\subsection{Many queries on one transmission}
-Let $L_{1:d}$ be the queries, $B_j=B_X(L_j)$ and $e_j=\Pr(B_j\ne B_{\hat X}(L_j))$. Shared context is $C$. Sampling may depend on $X$, but the channel noise and the sampler are independent given $(X,C)$. The codec never receives the queries.
-\begin{theorem}\label{thm:converse}
-For one transmission let $H_Q=H_2(B_{1:d}\mid L_{1:d},C)$. Then
-\begin{equation}
- \Big[H_Q-\sum_{j=1}^d h_2(e_j)\Big]_+
- \le I_2(X;V\mid C).
- \label{eq:converse}
-\end{equation}
-For complex AWGN independent of the shared context, the right-hand side is at most $k\log_2(1+1/\sigma^2)$ under the unit average symbol-energy constraint.
-\end{theorem}
-\begin{IEEEproof}
-Given the reconstructed bits, the error indicators determine all true bits, so their joint conditional entropy is at most $\sum_jh_2(e_j)$. Apply data processing conditional on queries and context. Writing $L=L_{1:d}$, independence gives $I(X;V\mid L,C)=I(X;V\mid C)-I(L;V\mid C)\le I(X;V\mid C)$. The AWGN bound follows by the Gaussian entropy maximum and concavity under the total power budget \cite{cover2006elements}.
-\end{IEEEproof}
-\begin{corollary}\label{cor:channel}
-Let $\Delta=H_Q-\sum_jh_2(e_j)$. (i) In AWGN, $k\ge[\Delta]_+/\log_2(1+1/\sigma^2)$. (ii) Under coherent block fading with $h$ independent of $(X,L_{1:d},C)$ and unknown to the transmitter, $[\Delta]_+\le k\,\E\log_2(1+|h|^2/\sigma^2)$, which equals $k\,e^{\sigma^2}E_1(\sigma^2)/\ln2$ for Rayleigh fading. (iii) For targets $\epsilon_j\le1/2$ with $R_\epsilon=H_Q-\sum_jh_2(\epsilon_j)>0$, the conditional error rates $e_j(h)$ satisfy
-\begin{equation}
- \Pr\{\exists j:e_j(h)>\epsilon_j\}\ \ge\ \Pr\{k\log_2(1+|h|^2/\sigma^2)<R_\epsilon\},
-\end{equation}
-which is $1-\exp[-\sigma^2(2^{R_\epsilon/k}-1)]$ for Rayleigh fading.
-\end{corollary}
-\begin{IEEEproof}
-Part (i) rearranges Theorem~\ref{thm:converse}. For (ii), $I(X;V\mid C)=I(X;Y\mid h,C)$ because $h$ is independent of $(X,C)$, and each realization is a Gaussian channel with gain $|h|^2$ and the same energy \cite{tse2005fundamentals}. For (iii) apply the theorem conditionally on $h$, where the answer entropy is still $H_Q$. If all $e_j(h)\le\epsilon_j$, monotonicity of $h_2$ on $[0,1/2]$ gives $R_\epsilon\le k\log_2(1+|h|^2/\sigma^2)$.
-\end{IEEEproof}
-The joint entropy counts correlated answers once, and pooled answer frequencies cannot replace $H_Q$. Evaluating Corollary~\ref{cor:channel} at 0, 10 and 20 dB, one bit of $\Delta$ costs at least 1.000, 0.289 and 0.150 complex uses in AWGN, and 1.162, 0.344 and 0.170 under ergodic Rayleigh fading. If the per-realization targets need one bit per use, at 10 dB they fail on at least $1-e^{-0.1}=9.5\%$ of Rayleigh blocks for any codec.
-
-\subsection{Variational power allocation}
-The first variation turns unequal error protection into a convex program. Let pixel $v$ receive power $p_v>0$ with $\sum_vp_v=P$ and noise level $N_0$.
-\begin{proposition}\label{prop:alloc}
-Let $w_v>0$ and let $\varphi$ be convex, decreasing and differentiable. An interior minimizer of $\sum_vw_v\varphi(p_v)$ under $\sum_vp_v=P$ satisfies $w_v\varphi'(p_v)=-\mu$ for all $v$. Binary pixels sent by coherent BPSK have first-order risk $\sum_v\Inf_x(v)\,Q(\sqrt{2p_v/N_0})$ by \eqref{eq:firstorder}, minimized by
-\begin{equation}
- p_v=\frac{N_0}2\,W_0\!\Big(\frac{\Inf_x(v)^2}{2\pi\mu^2N_0^2}\Big), \label{eq:lambert}
-\end{equation}
-with $W_0$ the Lambert function and $\mu$ fixed by the constraint.
-\end{proposition}
-\begin{IEEEproof}
-The objective is convex and separable, so the KKT condition is sufficient. Using $\frac{d}{dp}Q(\sqrt{2p/N_0})=-e^{-p/N_0}/(2\sqrt{\pi pN_0})$, stationarity rearranges to $ue^u=\Inf_x(v)^2/(2\pi\mu^2N_0^2)$ with $u=2p_v/N_0$.
-\end{IEEEproof}
-The allocation boosts influential bridge pixels logarithmically, and the sign detector does not need $\{p_v\}$.
-
-\begin{figure*}[t]\centering
-\includegraphics[width=.72\textwidth]{figures/reflection.png}
-\caption{A pair of marked foreground pixels is connected in the original glyph and disconnected in its reflection. The distribution functions at right cover all 320 images. The two endpoints of each query stay at the same coordinates across images.}
-\label{fig:reflection}\end{figure*}
-
-\section{A Learned Codec Under the Relation Loss}\label{sec:train}
-For the learned codec, \eqref{eq:problem} with uniform thresholds is the objective
-\begin{equation}
- \mathcal L=\E[\|X-\hat X\|_2^2/n]+\lambda_Q\E|m_{f_X}-m_{f_{\hat X}}|+\lambda_M\E L_{\rm edge}(X,\tilde Z), \label{eq:training}
-\end{equation}
-whose relation term is exact by Proposition~\ref{prop:risk}. One MST per image gives the maximizing vertex of each queried path, which backpropagates \eqref{eq:grad}. Half of the pairs are drawn from the reference foreground. The term $L_{\rm edge}$ compares the MST edge lengths of the source batch and of the equalized codes $\tilde Z$ \cite{moor2020topological}. The encoder and decoder have five convolutions each and a linear output, clipped to $[0,1]$ at evaluation. A sigmoid output saturates at zero on sparse glyphs within twenty steps under the pixel loss, after which the gradient vanishes.
-
-\section{Experiments and Results}
-\subsection{Diagram-invariant changes on real glyphs}
-We sample 16 official evaluation images from each of the 20 Omniglot evaluation alphabets \cite{lake2015omniglot} (seed 20261115), resized to $32\times32$ by nearest-neighbor sampling and thresholded at gray value 128. Horizontal reflection is a grid automorphism, so by Proposition~\ref{prop:aut} its diagram distance is zero in every degree. The receiver observes the reflected image, and each query applies to the same coordinates as in the source.
-
-We compute the exact uniform-threshold risk without sampling pixel pairs. If $S_i$ and $\hat S_j$ denote foreground components, the number of discordant ordered pairs, with replacement, on an eligible vertex set $A$ is
-\begin{equation}
- N_A=\sum_i |S_i\cap A|^2+\sum_j|\hat S_j\cap A|^2-2\sum_{ij}|S_i\cap\hat S_j\cap A|^2 . \label{eq:count}
-\end{equation}
-Each within-component term counts connected ordered pairs and the last term subtracts the twice-counted intersection. For binary scores any threshold in $(0,1)$ activates the foreground, and dividing \eqref{eq:count} by $|A|^2$ gives the exact image disagreement.
+\subsection{Hard reception on image features}
 \begin{table}[t]\centering
-\caption{Exact pair-disagreement probabilities under reflection of 320 evaluation glyphs.}\label{tab:reflection}
-\begin{tabular}{lrrr}\toprule
-Eligible endpoints & Mean & Median & Images with error\\\midrule
-All pixels & 0.01210 & 0.01102 & 320/320\\
-Source foreground & 0.77821 & 0.83633 & 320/320\\\bottomrule
-\end{tabular}\end{table}
-\begin{table}[t]\centering
-\caption{Relation rate in bits per glyph on symmetry orbits of the 320 glyphs (all-pixel queries; diagram rate is zero).}\label{tab:orbit}
-\begin{tabular}{lrrrr}\toprule
-$\delta/\delta_{\max}$ & 0 & 0.1 & 0.25 & 0.5\\\midrule
-Reflection pair, $K=2$ & 1.000 & 0.714 & 0.456 & 0.189\\
-Dihedral orbit, $K=8$ (mean) & 3.000 & 2.312 & 1.611 & 0.770\\\bottomrule
-\end{tabular}\end{table}
-Table~\ref{tab:reflection} and Fig.~\ref{fig:reflection} show the dependence on endpoint identity: uniform queries are dominated by background pairs, whereas foreground sampling concentrates on stroke relations. Table~\ref{tab:orbit} evaluates Theorem~\ref{thm:orbit} with the same counts. All 320 glyphs have a trivial stabilizer under the eight grid symmetries ($\delta_{\max}$ mean 0.01154, median 0.01049). A receiver restricted to the orbit needs 2.31 bits on average to reach $0.1\delta_{\max}$, while zero bits are needed to match every diagram. On 200 random $5\times5$ templates, \eqref{eq:orbit} agrees with Blahut--Arimoto within $10^{-15}$ bit.
+\caption{CIFAR-100, 16-point blocks, six symbols per sample. $D$ columns are mean squared distortions of Nearest and Cone.}\label{tab:16}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llccccc@{}}\toprule
+& &\multicolumn{3}{c}{$T_1$}&\multicolumn{2}{c}{$D$}\\
+\cmidrule(lr){3-5}\cmidrule(l){6-7}
+&Channel&Nearest&Tree&Cone&Nearest&Cone\\\midrule
+R&Clean&1.182&0.904&0.884&0.867&0.944\\
+ &AWGN&1.311&1.055&1.037&1.071&1.146\\
+ &Rayleigh&1.516&1.290&1.273&1.402&1.471\\\midrule
+M&Clean&1.245&0.951&0.940&0.932&1.015\\
+ &AWGN&1.365&1.091&1.081&1.134&1.213\\
+ &Rayleigh&1.556&1.321&1.311&1.469&1.542\\\bottomrule
+\end{tabular*}\end{table}
+Table~\ref{tab:16} compares the same indices before and after channel errors. Cone lowers clean $T_1$ by 25.2\% and 24.5\% on R and M. It also increases clean distortion by 8.9\% on both. Stress gives clean discrepancies of 0.949 and 0.986 at distortions 0.940 and 1.006. Tree is within 0.020 of Cone on both backbones. For R the mean number of full objective evaluations, including initialization, is 30.9 per block for Cone. Under fading, the paired 95\% intervals for Cone minus Nearest in $T_1$ are $[-0.269,-0.218]$ on R and $[-0.271,-0.220]$ on M.
 
-\subsection{Influence, first-order law and allocation}\label{sec:alloc}
-For the same 320 glyphs we compute $\Inf_x(v)$ at every pixel by flipping it and applying \eqref{eq:count} with all pixels eligible (Fig.~\ref{fig:influence}). The total $\sum_v\Inf_x(v)$ has mean 0.0826 and median 0.0589. Ink covers 8.4\% of the grid on average and carries 70.8\% of the influence; the top 1\% of pixels (10 pixels) carry 30.9\%, and the top 5\% carry 65.6\%, far from the uniform weighting assumed by pixel error counts.
+\subsection{Matching the receiver's block size}
 \begin{figure}[t]\centering
-\includegraphics[width=.72\columnwidth]{figures/influence.png}
-\caption{A glyph and its exact pixel influences on a logarithmic scale. Cut pixels of the strokes and bridging background pixels dominate.}
-\label{fig:influence}\end{figure}
-
-To test \eqref{eq:firstorder}, we flip all pixels independently with probability $\varepsilon$ and average the exact risk over 1000, 300 and 100 draws per glyph for $\varepsilon=10^{-4},10^{-3},10^{-2}$. The simulated mean is 0.955, 0.992 and 0.951 times the first-order prediction $\varepsilon\sum_v\Inf_x(v)$; paired 95\% difference intervals contain zero at $10^{-4}$ and $10^{-3}$ and exclude it at $10^{-2}$, where ten flips per image interact.
+\includegraphics[width=\columnwidth]{figures/transfer.pdf}
+\caption{Clean improvement over Nearest on CIFAR-100, pooling the two backbone means. All assignments use 16-point blocks. Panel (b) evaluates four consecutive blocks together. The vertical scales differ.}
+\label{fig:transfer}\end{figure}
+Fig.~\ref{fig:transfer} varies the distortion allowance from zero to 20\%. Within a 16-point block, the mean Cone reduction grows to 31.0\%. When the receiver pools four consecutive blocks, new cross-block edges enter its trees and its distance normalizer changes. At a 10\% allowance, the pooled reduction is only 1.4\%. At 20\%, the same assignments increase the pooled discrepancy by 0.7\%. An encoder that treats each batch independently can reuse a codeword in different batches without paying the resulting cross-batch collision cost.
 
 \begin{table}[t]\centering
-\caption{Uncoded BPSK transmission of the 320 binary glyphs with uniform power and allocation \eqref{eq:lambert} (100 noise draws/glyph).}\label{tab:alloc}
-\begin{tabular}{crrrrr}\toprule
- & \multicolumn{3}{c}{Relation risk $\times10^{5}$} & \multicolumn{2}{c}{Pixel error $\times10^{3}$}\\\cmidrule(lr){2-4}\cmidrule(lr){5-6}
-$E_b/N_0$ & Uniform & Allocated & Ratio & Uniform & Allocated\\\midrule
-4 dB & 96.85 & 4.18 & 0.043 & 12.49 & 29.13\\
-6 dB & 19.71 & 0.71 & 0.036 & 2.40 & 5.48\\
-8 dB & 1.59 & 0.07 & 0.045 & 0.19 & 0.43\\\bottomrule
-\end{tabular}\end{table}
-Table~\ref{tab:alloc} applies Proposition~\ref{prop:alloc} at equal mean energy per pixel. The allocation lowers relation risk to $\sim4\%$ of its uniform-power value while more than doubling pixel error rate, with mean within-image power spread of 7.1, 5.2 and 3.7~dB at 4, 6 and 8~dB (first-order predictions: $3.67,0.68,0.05\times10^{-5}$). Two controls complete the test: (i) \emph{Image-independent power map:} a single map from the mean influence of 200 training glyphs lowers test relation risk to 46\%, 38\% and 37\% of uniform power, whereas randomly permuted powers raise it 2.5--2.8 times. (ii) \emph{Nontrivial converse:} on the 8-state symmetry orbits of the 320 glyphs, three greedy queries carry $H_Q=2.48$ bits; sending the state index with three BPSK symbols at 0, 3 and 6~dB yields converse bounds of 0.98, 1.83 and 2.37 bits against link mutual informations of 2.16, 2.74 and 2.97 bits.
+\caption{Joint selection and evaluation on 64-point CIFAR-100 blocks. All methods use the same 64 codewords.}\label{tab:64}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llccccc@{}}\toprule
+& &\multicolumn{3}{c}{$T_1$}&\multicolumn{2}{c}{$D$}\\
+\cmidrule(lr){3-5}\cmidrule(l){6-7}
+&Channel&Nearest&Stress&Tree&Nearest&Tree\\\midrule
+R&Clean&6.786&5.858&5.840&0.867&0.953\\
+ &AWGN&7.556&6.693&6.685&1.072&1.155\\
+ &Rayleigh&8.627&7.874&7.892&1.396&1.474\\\midrule
+M&Clean&7.178&6.159&6.202&0.932&1.025\\
+ &AWGN&7.922&6.968&7.020&1.137&1.225\\
+ &Rayleigh&9.042&8.157&8.265&1.457&1.540\\\bottomrule
+\end{tabular*}\end{table}
+We therefore repeat index selection over all 64 samples together. Tree avoids repeated triangle reductions during the larger search. Table~\ref{tab:64} evaluates the full cross-barcode for every resulting cloud. Tree lowers clean $T_1$ by 13.9\% and 13.6\% on the two backbones. The reductions under fading are 8.5\% and 8.6\%, with paired difference intervals $[-0.861,-0.616]$ and $[-0.907,-0.647]$. Among the methods in Table~\ref{tab:64}, Stress gives the lowest values on M.
 
-\emph{Road maps.} Repeating the BPSK test on 320 binary $64\times64$ DeepGlobe road patches from 208 held-out tiles (32 noise draws/patch) lowers relation risk to 11.1\%, 3.9\% and 5.0\% of uniform power at 4, 6 and 8~dB (Table~\ref{tab:roadalloc}), with all tile-resampled 95\% intervals excluding zero. Permuted powers raise the risk 9.7--20 times, while a shared training-averaged map stays within 5\% of uniform power because road layouts are image-specific.
-\begin{table}[t]\centering
-\caption{Uncoded BPSK transmission of 320 road patches at equal mean energy per pixel (relation risk $\times10^{5}$).}\label{tab:roadalloc}
-\begin{tabular}{crrrrr}\toprule
-$E_b/N_0$ & Uniform & Per image & Ratio & Shared & Permuted\\\midrule
-4 dB & 24.65 & 2.74 & 0.111 & 25.22 & 238.0\\
-6 dB & 5.82 & 0.226 & 0.039 & 6.05 & 67.5\\
-8 dB & 0.346 & 0.0174 & 0.050 & 0.363 & 6.96\\\bottomrule
-\end{tabular}\end{table}
+The decomposition explains the close comparison. On R, Tree increases the mean number of distinct clean reconstructions from 37.0 to 43.4. The collision bound falls from 3.880 to 2.701 and the merge cost from 6.269 to 5.183. The loop cost rises from 0.517 to 0.656, offsetting part of the gain. Stress leaves a slightly higher merge cost of 5.232 and a lower loop cost of 0.626. Tree targets the component term directly. A task that also values the loop term benefits from evaluating both.
 
-\subsection{Learned codec}\label{sec:neural}
-The codec of Section~\ref{sec:train} is trained on $32\times32$ Omniglot glyphs (15,700 background-alphabet training glyphs) and $64\times64$ DeepGlobe road masks \cite{demir2018deepglobe} (split by tile into 1,395/336/317 training/validation/test tiles, 8 patches/tile) at bandwidth ratios $\rho\in\{0.025,0.05,0.1,0.2,0.4\}$. For each seed and $\rho$, a pixel-loss codec is trained for 100 epochs across AWGN or block-Rayleigh fading with per-batch SNR in $\{-5,0,5,10,15,20\}$~dB, then fine-tuned for 20 epochs from the same weights under four objectives: pixel loss, relation loss ($\lambda_Q=0.01$, 32 images and 128 pairs/batch), relation plus critical-edge loss ($\lambda_M=0.02$), and a TopoJSCC-style cubical + batch-Rips diagram loss \cite{erak2026topojscc}. Three seeds are evaluated on 2,048 test images with common noise and 64 fixed pairs/image.
+\subsection{Choosing a loss for the receiver}
+\begin{figure}[t]\centering
+\includegraphics[width=\columnwidth]{figures/objectives.pdf}
+\caption{Relative reductions from Nearest at 10 dB Rayleigh fading on CIFAR-100. Each point compares pooled means over two backbones. The 95\% intervals resample matched image blocks jointly across backbones.}
+\label{fig:objectives}\end{figure}
+On clean 16-point blocks, Cone and Pair reduce the mean $T_1$ from 1.213 to 0.912 and 1.005, respectively. Their query errors are 7.66\% and 7.07\%, compared with 9.45\% for Nearest. The ordering persists after detection. In Fig.~\ref{fig:objectives}(a), Cone reduces $T_1$ by 15.9\% and query error by 13.6\%. Pair trades a smaller 10.8\% reduction in $T_1$ for a 17.5\% reduction in query error. Mean received distortion is 1.506 for Cone and 1.510 for Pair.
+
+On 64-point blocks under fading, Edge has the lowest mean $T_1$ among the four searches in Fig.~\ref{fig:objectives}(b), at 7.974 versus 8.834 for Nearest. Pair gives the lowest mean query error, 10.62\%, close to Tree at 10.67\%. Tree preserves more of the cross-barcode gain than Pair (8.6\% versus 3.1\%) at nearly identical distortion (1.507 versus 1.505). This difference is consistent with Proposition~\ref{prop:pair}. A search can benefit many pairs by protecting one large split while allowing several smaller merges to shift.
+
+With joint selection on 64 points, clean query error falls from 12.12\% to 8.98\% on R and from 13.42\% to 10.54\% on M under Tree. Under fading, the respective changes are 12.34\% to 9.96\% and 13.57\% to 11.38\%. Stress gives 9.96\% and 11.55\% under fading. On clean R blocks the main change is in late merges, whose contribution drops from 10.68\% to 7.10\%. Early merges increase from 1.44\% to 1.87\%. Assigning more distinct anchors can reconnect a cluster through intermediate points while also introducing a shortcut for some pairs.
+
+\subsection{Comparison with latent regularization}
+A separate experiment asks how much of a latent improvement survives a stochastic index decision. We add ImageNet-1K features from the same backbones, grouping class indices by integer division by 50. Ten, five, five and twenty images per class from the validation split serve for fitting, head calibration, scale selection and testing. On CIFAR-100 we reserve another 2048 training images for scale selection.
+
+An autoencoder (AE) fits $z$ by half the squared reconstruction error from a scaled 16-dimensional principal component projection with a learned residual. The residual and decoder each use one hidden layer of width 128 and GELU activations. We initialize the residual output layer at zero and train with Adam at 0.002 for 3000 steps on batches of 64. For the last 300 steps, RTD16 and RTD64 add $0.1T_1$ between source and latent representations on subsets of 16 and 64 fitting points, respectively \cite{trofimov2023rtdae}. The unnormalized sum of bar lengths changes the effective regularization strength with subset size.
+
 \begin{table}[t]\centering
-\caption{Relation risk of the learned codec, averaged over both channels, six SNRs and three seeds. Every one of the 36 per-seed, per-condition paired intervals of the relation term excludes zero.}\label{tab:neural}
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabular}{@{}lrrcccc@{}}\toprule
- & & & Pixel & \multicolumn{3}{c}{Change of risk (\%)}\\\cmidrule(l){5-7}
-Data & $\rho$ & $k$ & risk & Relation & +Edge & Diagram\\\midrule
-Omniglot & 0.025 & 26 & 0.1366 & $\mathbf{-2.7}$ & $-2.4$ & $-0.1$\\
-         & 0.05 & 51 & 0.1091 & $\mathbf{-2.5}$ & $-2.4$ & $-0.1$\\
-         & 0.1 & 102 & 0.0882 & $\mathbf{-2.6}$ & $-2.2$ & $-0.1$\\
-         & 0.2 & 205 & 0.0709 & $\mathbf{-2.6}$ & $-1.6$ & $-0.1$\\
-         & 0.4 & 410 & 0.0584 & $\mathbf{-2.6}$ & $-1.3$ & $-0.2$\\\midrule
-Roads    & 0.025 & 102 & 0.0302 & $\mathbf{-11.6}$ & $-9.1$ & $+0.3$\\
-         & 0.05 & 205 & 0.0248 & $\mathbf{-11.1}$ & $-10.6$ & $+0.2$\\\bottomrule
-\end{tabular}\end{table}
-\begin{table}[t]\centering
-\caption{Learned codec at $\rho=0.05$ by channel condition (three-seed mean). All per-seed paired intervals exclude zero.}\label{tab:channels}
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}llcccc@{}}\toprule
- & & & \multicolumn{2}{c}{Relation risk} & \\\cmidrule(lr){4-5}
-Data & Channel & PSNR & Pixel & Relation & Change\\\midrule
-Omniglot & AWGN, 0 dB & 17.83 & 0.1384 & 0.1338 & $-3.4\%$\\
-         & AWGN, 10 dB & 22.95 & 0.0642 & 0.0622 & $-3.0\%$\\
-         & AWGN, 20 dB & 24.28 & 0.0542 & 0.0527 & $-2.7\%$\\
-         & Rayleigh, 0 dB & 16.53 & 0.1648 & 0.1613 & $-2.1\%$\\
-         & Rayleigh, 10 dB & 20.82 & 0.0836 & 0.0812 & $-2.9\%$\\
-         & Rayleigh, 20 dB & 23.65 & 0.0582 & 0.0565 & $-2.8\%$\\\midrule
-Roads    & AWGN, 0 dB & 24.40 & 0.0231 & 0.0203 & $-12.3\%$\\
-         & AWGN, 10 dB & 26.18 & 0.0181 & 0.0154 & $-15.4\%$\\
-         & AWGN, 20 dB & 26.46 & 0.0176 & 0.0148 & $-15.7\%$\\
-         & Rayleigh, 0 dB & 22.39 & 0.0343 & 0.0316 & $-8.0\%$\\
-         & Rayleigh, 10 dB & 25.53 & 0.0206 & 0.0178 & $-13.5\%$\\
-         & Rayleigh, 20 dB & 26.36 & 0.0179 & 0.0152 & $-15.4\%$\\\bottomrule
-\end{tabular}\end{table}
-Tables~\ref{tab:neural} and \ref{tab:channels} show that the relation functional lowers connectivity risk by 2.5--2.7\% on Omniglot and 11--12\% on roads (up to 15.7\% at 20~dB) at unchanged PSNR (within 0.03~dB), with every per-seed paired interval excluding zero. On road-containing patches, the absolute risk reduction is 0.009--0.011 (over $3\times$ the all-patch mean), raising foreground reachability accuracy from 88.6\% to 90.2\% at AWGN 0~dB. The diagram loss changes risk by at most $\pm0.3\%$, as it is blind to endpoint identity, and $L_{\rm edge}$ adds no further gain.
+\caption{Learned encoders on 500-point clouds. Columns give mean $T_1$ before quantization and after 10 dB AWGN.}\label{tab:ae}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lcccccc@{}}\toprule
+&\multicolumn{3}{c}{Latent}&\multicolumn{3}{c}{Received}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Features&AE&RTD16&RTD64&AE&RTD16&RTD64\\\midrule
+CIFAR, R&36.08&41.20&31.82&77.61&77.35&74.76\\
+CIFAR, M&31.36&32.75&25.40&76.25&76.06&73.80\\
+ImageNet, R&23.12&27.12&21.01&77.50&76.62&75.48\\
+ImageNet, M&20.19&20.86&18.91&83.03&83.12&82.41\\\bottomrule
+\end{tabular*}\end{table}
+For latent vectors $h_i$ we draw one index with probabilities proportional to $\exp(-s\|h_i-h_j\|^2)$ in latent coordinates, using the first 64 fitting examples as anchors. We calibrate $s$ to four bits of validation mutual information, then use the same six-symbol interface. Each reported mean uses three training seeds and ten matched, possibly overlapping 500-point subsets of the 2048-image test pool. Table~\ref{tab:ae} shows that RTD64 reduces the four-setting mean by 12.3\% in latent space and 2.5\% after detection. For ImageNet M, for example, RTD64 improves the latent score by 1.28 but the received score by just 0.62.
+
+\emph{Where to apply the loss.} Fitting the same residual map without a decoder directly to the batch-64 Edge or RTD-Lite losses yields four-setting mean latent / received $T_1$ of 26.67 / 77.22 and 30.13 / 83.22, leaving the same quantization gap. A further anchor-aware control teaches the encoder the actual anchors. For a stochastic assignment row $w_i$ at $s=1$ and the transition matrix $P$ of 5 dB AWGN, it minimizes
+\begin{equation}
+ \sum_j w_{ij}\ln w_{ij}
+ +\frac{10}{\bar c}\sum_k(w_iP)_k\|z_i-u_k\|^2 ,
+\end{equation}
+where $w_{ij}\propto \exp(-\|h_i-h_j\|^2)$ and $\bar c$ averages the squared costs across training samples and anchors. We use batches of 256 and the same optimization schedule and scale calibration. This control has a higher latent $T_1$ of 34.09 yet a lower received $T_1$ of 73.17. The reversal illustrates why comparing encoders only in latent space can be misleading: a latent distance loss leaves open which anchors receive the probability mass, whereas anchor selection strongly governs the received ranking. Tables~\ref{tab:16} and \ref{tab:64} address this choice explicitly when the transmitter has the semantic vectors and can buffer the evaluation block.
 
 \section{Conclusion}
-Connectivity between named locations gives semantic topology a functional with an exact first variation: a weighted $\ell^1$ norm whose critical loads count the location pairs bridged by each pixel, and a pixel influence on binary images. Diagram functionals are invariant on graph automorphism orbits, where our closed-form relation rate--distortion function reaches three bits on the square grid. A multi-query converse couples correlated answers to one channel budget, and the variation yields a closed-form Lambert-$W$ power allocation that reduces uncoded BPSK relation risk to 4--11\% of its uniform-power value on glyphs and road masks. As a training loss for learned JSCC codecs, the relation functional reduces connectivity risk by up to 15.7\% on road maps at unchanged PSNR, where diagram losses have no effect. Future work will embed per-location spatial protection into latent codec representations.
+A received codeword collision has a measurable cost that depends on where its samples merge in the source tree. This gives a lower bound for any hard detector and a practical index-selection objective. Joint selection reduces the delivered discrepancy at a fixed symbol count in exchange for reconstruction error and buffering. The largest gains occur when the transmitter optimizes the same group of samples that the receiver evaluates. A receiver answering pair queries places greater value on the timing of large merges. The tree cost offers a practical compromise when both query accuracy and the full cross-barcode matter.
+\balance
 \bibliographystyle{IEEEtran}
 \bibliography{IEEEabrv,ref}
 \end{document}

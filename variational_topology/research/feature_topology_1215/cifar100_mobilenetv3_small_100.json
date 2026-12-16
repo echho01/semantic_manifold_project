@@ -1,0 +1,31 @@
+{
+  "dataset": "cifar100",
+  "model": "mobilenetv3_small_100.lamb_in1k",
+  "versions": {
+    "numpy": "2.2.6",
+    "torch": "2.10.0+cu128",
+    "scipy": "1.15.3",
+    "sklearn": "1.7.2",
+    "pyarrow": "23.0.1",
+    "python": "3.10.19",
+    "gpu": "NVIDIA A800 80GB PCIe"
+  },
+  "temperature": 0.9037990113467155,
+  "counts": {
+    "fit": 8192,
+    "cal": 2048,
+    "val": 2048,
+    "test": 10000
+  },
+  "sha256": {
+    "id": "e8e6b49d17e754c9f300e3af21acdf47a2f71c9dd1ccd2d94bc1d4e662fd6c2c",
+    "test_y": "8e286fe6ef087ab39f0d28c998d589d78e3c0c70c42edb0140450bd062fc8e9a",
+    "fit_y": "9461552b41f945d17e3b717d9faba938aa6e4062f75f0b7c30f72a0ea429a113",
+    "fit": "30fa8c8b44936b34d350b064d1ef468bbce16642cf7f3a5e9979cd41e16d931b",
+    "fit_z": "40cfe9bd922a5d2c9412ad62287d5f2fbc4e92d48c827b670f0fb0b0b06e2e84",
+    "val": "6cb77f860b981fa8a2a8d01e3aa225ab3808707e034e467eb5d82cef0b957aa5",
+    "val_z": "ba63baa970ad04dfa13e2c21435a45254fea11ca721e3db0121fcaee88b1ea03",
+    "test": "ef338fc73a0561f6f71501ee52da880e2d28837b90ed48fbbeae666b5720c807",
+    "test_z": "e7f5117fe52846a85c53b66b3bde3584b0dc4204b8e0f5c7a0059a80b2880ad4"
+  }
+}

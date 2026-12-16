@@ -1,0 +1,10 @@
+/models/
+/packets/
+/blocks/
+/real/blocks/
+/real/scale64.py
+/cone.dll
+/cone.so
+/wide.dll
+/wide.so
+__pycache__/

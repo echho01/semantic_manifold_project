@@ -3,10 +3,8 @@ __pycache__/
 .venv/
 data/
 runs/
-build/
 *.aux
 *.log
-*.bbl
 *.blg
 *.fdb_latexmk
 *.fls

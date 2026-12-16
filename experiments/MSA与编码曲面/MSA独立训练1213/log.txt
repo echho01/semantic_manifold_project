@@ -1,0 +1,70 @@
+loading cifar100_resnet18
+head 0.8394817243539795
+training tangents torch.Size([8192, 4, 512])
+/home/Users/gf/miniforge3/envs/t241/lib/python3.10/site-packages/torch/autograd/graph.py:865: UserWarning: Attempting to run cuBLAS, but there was no current CUDA context! Attempting to set the primary context... (Triggered internally at /pytorch/aten/src/ATen/cuda/CublasHandlePool.cpp:330.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+cifar100_resnet18 1115 99 0.77474 0.8
+cifar100_resnet18 1115 999 0.63533 2.5
+cifar100_resnet18 1115 1999 0.47776 4.4
+cifar100_resnet18 1115 2999 0.41733 6.2
+cifar100_resnet18 1116 99 0.77488 0.3
+cifar100_resnet18 1116 999 0.624 2.0
+cifar100_resnet18 1116 1999 0.48073 3.8
+cifar100_resnet18 1116 2999 0.41906 5.7
+cifar100_resnet18 1117 99 0.77413 0.2
+cifar100_resnet18 1117 999 0.62993 1.9
+cifar100_resnet18 1117 1999 0.4705 3.8
+cifar100_resnet18 1117 2999 0.41572 5.7
+evaluating cifar100_resnet18
+done cifar100_resnet18 197108736
+loading cifar100_mobilenetv3_small_100
+head 0.9038121732974241
+training tangents torch.Size([8192, 4, 1024])
+cifar100_mobilenetv3_small_100 1115 99 0.75408 0.2
+cifar100_mobilenetv3_small_100 1115 999 0.55194 1.9
+cifar100_mobilenetv3_small_100 1115 1999 0.41126 3.6
+cifar100_mobilenetv3_small_100 1115 2999 0.34665 5.5
+cifar100_mobilenetv3_small_100 1116 99 0.75646 0.2
+cifar100_mobilenetv3_small_100 1116 999 0.54897 2.1
+cifar100_mobilenetv3_small_100 1116 1999 0.4069 4.1
+cifar100_mobilenetv3_small_100 1116 2999 0.34412 6.0
+cifar100_mobilenetv3_small_100 1117 99 0.75235 0.2
+cifar100_mobilenetv3_small_100 1117 999 0.55499 1.9
+cifar100_mobilenetv3_small_100 1117 1999 0.41301 3.8
+cifar100_mobilenetv3_small_100 1117 2999 0.34803 5.7
+evaluating cifar100_mobilenetv3_small_100
+done cifar100_mobilenetv3_small_100 375192576
+loading imagenet-1k_resnet18
+head 0.9938633571574131
+training tangents torch.Size([10000, 4, 512])
+imagenet-1k_resnet18 1115 99 0.76005 0.2
+imagenet-1k_resnet18 1115 999 0.59049 2.0
+imagenet-1k_resnet18 1115 1999 0.40651 3.9
+imagenet-1k_resnet18 1115 2999 0.31124 5.8
+imagenet-1k_resnet18 1116 99 0.76196 0.3
+imagenet-1k_resnet18 1116 999 0.59129 2.0
+imagenet-1k_resnet18 1116 1999 0.41663 3.8
+imagenet-1k_resnet18 1116 2999 0.31551 5.7
+imagenet-1k_resnet18 1117 99 0.76251 0.3
+imagenet-1k_resnet18 1117 999 0.58332 2.0
+imagenet-1k_resnet18 1117 1999 0.41143 3.9
+imagenet-1k_resnet18 1117 2999 0.31757 5.8
+evaluating imagenet-1k_resnet18
+done imagenet-1k_resnet18 375192576
+loading imagenet-1k_mobilenetv3_small_100
+head 1.2035531531617092
+training tangents torch.Size([10000, 4, 1024])
+imagenet-1k_mobilenetv3_small_100 1115 99 0.7084 0.3
+imagenet-1k_mobilenetv3_small_100 1115 999 0.46592 2.1
+imagenet-1k_mobilenetv3_small_100 1115 1999 0.30121 4.0
+imagenet-1k_mobilenetv3_small_100 1115 2999 0.22171 5.8
+imagenet-1k_mobilenetv3_small_100 1116 99 0.7089 0.2
+imagenet-1k_mobilenetv3_small_100 1116 999 0.45536 1.9
+imagenet-1k_mobilenetv3_small_100 1116 1999 0.29808 3.6
+imagenet-1k_mobilenetv3_small_100 1116 2999 0.22309 5.5
+imagenet-1k_mobilenetv3_small_100 1117 99 0.70985 0.3
+imagenet-1k_mobilenetv3_small_100 1117 999 0.45829 1.9
+imagenet-1k_mobilenetv3_small_100 1117 1999 0.30024 3.8
+imagenet-1k_mobilenetv3_small_100 1117 2999 0.22484 5.5
+evaluating imagenet-1k_mobilenetv3_small_100
+done imagenet-1k_mobilenetv3_small_100 493566976

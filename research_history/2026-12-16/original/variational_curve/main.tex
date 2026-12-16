@@ -1,0 +1,211 @@
+\documentclass[letterpaper,journal]{IEEEtran}
+\usepackage{amsmath,amsfonts,amssymb,bm,amsthm}
+\usepackage{algorithm,algorithmic}
+\usepackage{array,multirow,booktabs,tabularx}
+\usepackage{graphicx,cite,enumitem,tikz,placeins,float}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,backgrounds}
+\usepackage[normalem]{ulem}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+\usepackage{orcidlink}
+\allowdisplaybreaks[4]
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+\newcommand{\E}{\mathbb E}
+\newcommand{\M}{\mathcal M}
+\newcommand{\KLb}{D_{\mathrm{KL},2}}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\tr}{tr}
+\title{Metric Alignment, Not Representation Similarity:\\Variational Geometry of Noise-Robust Coding Surfaces}
+\author{
+    Fan Gao$^{\orcidlink{0009-0008-3009-9124}}$,~\IEEEmembership{Graduate Student Member,~IEEE},
+  Youzheng Wang$^{\orcidlink{0000-0001-9497-9640}}$,~\IEEEmembership{Member,~IEEE},
+  Zhijin Qin$^{\orcidlink{0000-0002-8507-3975}}$,~\IEEEmembership{Senior Member,~IEEE},
+  and Xiaoming Tao$^{\orcidlink{0000-0002-8763-9338}}$,~\IEEEmembership{Fellow,~IEEE}
+  \thanks{
+    This work was supported by the National Natural Science Foundation of China under Grant No. 62595731, 62293484, and 62621006; and in part by the Program of Jiangsu Province under Grant NTACT-2024-Z-001. Fan Gao, Youzheng Wang, Zhijin Qin, and Xiaoming Tao are with the State Key Laboratory of Space Network and Communications, BNRist, and with the Department of Electronic Engineering, Tsinghua University, Beijing 100084, China. Xiaoming Tao is also with the School of Computer Science and Technology, Xinjiang University, \"Ur\"umqi 830046, China (e-mail: gaof23@mails.tsinghua.edu.cn; \{yzhwang, qinzhijin, taoxm\}@tsinghua.edu.cn).
+  }
+}
+\begin{document}
+\maketitle
+\begin{abstract}
+A semantic transmitter encodes a learned representation in the Euclidean geometry of a coding surface, whereas fidelity is judged by a semantic metric that the receiver, not the coder, defines. We show that the question a rate criterion answers is not how similar two geometries are but how many bits their mismatch costs. For an isotropic digital coder with one global scale, the high-resolution rate exceeds the semantic rate--distortion function by an \emph{isometry defect}, which splits into a direction term, vanishing exactly when the two metrics are conformal, and a spatial-scale term, vanishing exactly when the conformal factor is one global constant; both vanish together if and only if the surface is isometric up to scale. Neither is removed by a smooth codeword density. Because the defect is a differentiable functional of the embedding, it trains the surface directly, with no codebook assignment and no channel sampling. On a circle and a torus the computed excess rate converges to the predicted defect (0.211 and 0.869 bit), and a surface with a perfect similarity score still pays 0.211 bit. On frozen CIFAR-100 and ImageNet features, defect-trained surfaces attain the lowest measured defect in all four backbones and extend the reachable distortion; over six-symbol BPSK links at equal payload and a common pre-transmit rate of 3.99--4.01 bit, every geometric objective reduces received distortion in all 32 noisy conditions, by 4.3--36.4\%, against a finite-codebook rate--distortion baseline. Across surfaces the similarity score and the received distortion are ordered inconsistently.
+\end{abstract}
+\begin{IEEEkeywords}
+Semantic communication, rate--distortion theory, calculus of variations, Riemannian geometry, metric learning, joint source--channel coding.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{T}{ask}-oriented transmitters map a learned representation to channel symbols or to a finite codebook of receiver actions and are trained end to end \cite{xie2021deepsc,gunduz2023beyond,shao2022taskoriented,niu_semantic,niu_pragmatic,vscc}. Geometrically, the map defines a coding surface in a Euclidean space. Quantizers, additive Gaussian noise and Gibbs-type soft assignments act in the Euclidean distance of that surface, whereas true fidelity is semantic. The coder therefore has to decide which distinctions to spend bits on, and that decision is a geometric one.
+
+Rate--distortion theory settles the decision once the distortion is fixed \cite{cover2006elements,blahut1972computation}. High-resolution theory then supplies two handles: the point density of the reproduction alphabet, which follows a companding law for a locally quadratic distortion \cite{linder1999high,linder1999companding,gray1998quantization,iacobelli2016quantization}, and the geometry of the alphabet itself. Theory for the first handle is complete; the second is not, because a semantic distortion is fixed externally and need not be quadratic in coordinates the coder controls. Indirect and goal-oriented theories place the criterion on a task variable and optimize reproduction masses \cite{liu2022indirect,Guo_2026,stavrou,Han_2025,yang_sandwich}, and autoencoders have been regularized toward isometric or low-bending embeddings \cite{kato,braunsmann}; but no rate functional of the surface induced by a semantic metric has been written, and the division of labour between reshaping a surface and reweighting codewords has not been stated.
+
+A natural candidate comes from representation geometry, where metrics pulled back by Jacobians, compared through generalized eigenvalues, measure how similar two networks' intrinsic geometry is; metric similarity analysis scores a pair of representations by the spectral ratio of the two pullback metrics within a conformal-invariant formula \cite{cayco2026msa,arvanitidis2022pullinginformationgeometry,park2026informationgeometrysoftmaxprobing,bamberger2026metric,chen2026riemannian}. Such a score is dimensionless and, by construction, blind to local rescaling. A transmitter has no such freedom: its global scale is pinned by a Lagrange multiplier, and what it spends is measured in bits. Similarity is what an analyst needs; a rate criterion is what a transmitter needs. We therefore fix the semantic metric and treat the surface as the variational variable, and ask what alignment the rate buys.
+
+Our contributions are three.
+(i)~For an isotropic digital coder with one global scale we derive the \emph{isometry defect}: the high-resolution rate in excess of the semantic rate--distortion function is a functional of the induced metric, nonnegative, zero exactly for surfaces isometric up to scale, and unaffected by bending, area or a smooth codeword density (Theorem~\ref{thm:defect}).
+(ii)~We split the defect into a direction term, measured in bits, whose zero set coincides with that of the similarity score, and a spatial-scale term that no score of this family can see; the second is exactly the part a global scale cannot absorb (Proposition~\ref{prop:split}). A joint task-and-fidelity metric prices task anisotropy in closed form as well (Corollary~\ref{cor:dim}).
+(iii)~Because the defect is differentiable in the embedding, it yields a training objective that needs neither a codebook assignment nor channel samples, and it is validated against exact grid computations and on frozen image features over BPSK links at equal payload and equal pre-transmit rate.
+
+\section{Coding Surfaces and the Isometry Defect}
+\subsection{Semantic source and metric}
+A frozen reference encoder gives a representation $U$ on a compact boundaryless smooth $m$-dimensional manifold $\M$, with a continuous positive density $p$ relative to the volume $V_g$ of a semantic metric $g$, and $h_g(p)=-\int p\ln p\,dV_g$. A cost $\delta$ is \emph{locally Riemannian with metric $g$} if $|\delta-d_g^2|\le c_0d_g^3$ near the diagonal and $\delta$ is bounded away from zero outside every neighborhood of the diagonal. For a task posterior $q(u)$ with Fisher--Rao pullback $G_q=J_q^\top\mathrm{diag}(1/q)J_q$ of rank $r$ \cite{arvanitidis2022pullinginformationgeometry}, the joint cost $D_{\rm KL}(q(u)\Vert q(\hat u))+\eta\,d_{g_0}(u,\hat u)^2$ induces $g_\eta=\tfrac12G_q+\eta g_0$, so a task and an overall fidelity weight enter as one metric. The rate--distortion function for reproductions on $\M$ is
+\begin{equation}
+ R_g(D)=h_g(p)-\frac m2\ln\frac{2\pi eD}{m}+o(1),\qquad D\downarrow0, \label{eq:rg}
+\end{equation}
+in nats \cite{linder1999high}. Transporting source, alphabet and cost through a bijection preserves $R_g$, so a surface matters only when the coder is constrained to its Euclidean geometry.
+
+\subsection{Coding surface and coder}
+A \emph{coding surface} is a smooth embedding $F:\M\to\mathbb R^k$ with induced metric $h=J_F^\top J_F$. We call $F$ isometric up to scale if $h=c\,g$ for a constant $c>0$. The transmitter draws a reproduction from
+\begin{equation}
+ W(da\mid u)\ \propto\ \mu(a)\,e^{-s\|F(u)-F(a)\|^2}\,dV_h(a), \label{eq:kernelc}
+\end{equation}
+with one global scale $s>0$ and a density $\mu$ in a bounded subset of $C^1(\M)$ with a positive lower bound. This is the continuum form of the Gibbs encoder of learned codebooks, and with $\mu$ optimized it is the family of rate--distortion optimal test channels for the squared chord of the surface; $R_F$ is thus the rate of a coder designed for the surface and judged by the semantic metric. The scale is global because a Lagrange multiplier is; a locally adapted scale means deforming the surface itself. Let $R_F(D)$ be the least information $I(U;A)$ in this family subject to $\E\,\delta(U,A)\le D$.
+
+In an implementation over states $z_i$ with probabilities $p_i$ and $M$ shared anchors $\bar z_j$, a fixed semantic cost $C^g_{ij}$ scores every method, the coding cost is $C^h_{ij}=\|F(z_i)-F(\bar z_j)\|^2$, and
+\begin{equation}
+ W_{ij}(C^h,m,s)=\frac{m_j\exp(-sC^h_{ij})}{\sum_k m_k\exp(-sC^h_{ik})},\label{eq:kernel}
+\end{equation}
+with $I_2(W)=\sum_{ij}p_iW_{ij}\log_2(W_{ij}/\bar W_j)$ and $D_g(W)=\sum_{ij}p_iW_{ij}C^g_{ij}$. The index is sent with $N_{\rm b}=\lceil\log_2M\rceil$ uncoded BPSK symbols; with $K_{\ell j}$ the probability of deciding $j$ when $\ell$ is sent, the received distortion is $D_{\rm rx}=\sum_{i\ell j}p_iW_{i\ell}K_{\ell j}C^g_{ij}$. We keep $I_2(W)$, $N_{\rm b}$ and $D_{\rm rx}$ separate.
+
+\subsection{Isometry defect and its two parts}
+\begin{theorem}[Isometry defect]\label{thm:defect}
+Under the assumptions above, as $D\downarrow0$,
+\begin{align}
+ R_F(D)&=h_g(p)-\frac m2\ln\frac{2\pi eD}{m}+\Lambda[h]+o(1),\label{eq:rf}\\
+ \Lambda[h]&=\frac m2\ln\Big(\frac1m\,\E\,\tr(h^{-1}g)\Big)+\frac12\,\E\ln\det(g^{-1}h).\label{eq:defect}
+\end{align}
+Moreover $\Lambda[h]\ge0$, with equality if and only if $F$ is isometric up to scale $p$-almost everywhere, and $\Lambda[h]\le\frac m2\ln(b/a)$ whenever $a\,g\preceq h\preceq b\,g$.
+\end{theorem}
+\begin{IEEEproof}
+The squared chord is locally Riemannian with metric $h$. By Laplace's method the kernel \eqref{eq:kernelc} is, uniformly, a Gaussian with covariance $h^{-1}/(2s)$ in a chart, and a $C^1$ mass changes only lower-order terms. Hence $I=h_h(p)-\frac m2\ln(\pi e/s)+o(1)$ and $\E\delta=\E\tr(h^{-1}g)/(2s)\,(1+o(1))$. Eliminating $s$ and using $h_h(p)=h_g(p)+\frac12\E\ln\det(g^{-1}h)$ gives \eqref{eq:rf}. Jensen's inequality and the inequality of arithmetic and geometric means applied to the eigenvalues $\zeta_i$ of $h^{-1}g$ give $\ln(\frac1m\E\sum_i\zeta_i)\ge\frac1m\E\sum_i\ln\zeta_i$, with equality if and only if all $\zeta_i$ equal one constant. The upper bound uses $\zeta_i\in[1/b,1/a]$.
+\end{IEEEproof}
+By \eqref{eq:rg}, $\Lambda[h]=R_F-R_g$ is the high-resolution penalty of a geometric mismatch, quoted in bits after division by $\ln2$. It is invariant to global scaling ($h\mapsto ch$), so surface area is irrelevant to a digital coder, and it is insensitive to bending, which enters only at order $O(D)$. A smooth density cannot reduce it: at high resolution the entropy-constrained reproduction density does not depend on the source density \cite{linder1999high}.
+
+Write $gv_i=\lambda_i h\,v_i$ for the eigenvalues of $h^{-1}g$ and $a=\frac1m\sum_i\lambda_i$. Subtracting and adding $\frac m2\E\ln a$ in \eqref{eq:defect} splits the defect exactly.
+\begin{proposition}[Direction and spatial scale]\label{prop:split}
+\begin{equation}
+ \Lambda=\Lambda_{\rm dir}+\Lambda_{\rm sc},\qquad
+ \begin{aligned}
+ \Lambda_{\rm dir}&=\frac12\,\E\sum_{i=1}^{m}\ln\frac{a}{\lambda_i},\\
+ \Lambda_{\rm sc}&=\frac m2\big(\ln\E a-\E\ln a\big),
+ \end{aligned}\label{eq:split}
+\end{equation}
+$\Lambda_{\rm dir}\ge0$ with equality if and only if $h=c(u)g$; $\Lambda_{\rm sc}\ge0$ with equality if and only if $a$ is constant. Both vanish if and only if $h=c\,g$ for a global constant $c$.
+\end{proposition}
+\begin{IEEEproof}
+The first term is the arithmetic--geometric mean gap of $a/\lambda_i$, the second the Jensen gap of $\ln$. Their sum is \eqref{eq:defect} by direct substitution, and Theorem~\ref{thm:defect} gives the simultaneous case.
+\end{IEEEproof}
+The two terms answer different questions. $\Lambda_{\rm dir}$ prices the shape of the metric at a point: whether the surface stretches the semantic directions in the right proportion. $\Lambda_{\rm sc}$ prices agreement of the local scale between points. A score built from the extreme generalized eigenvalues is a monotone function of $\lambda_{\min}/\lambda_{\max}$ and therefore vanishes exactly when $\Lambda_{\rm dir}$ does; it is silent on $\Lambda_{\rm sc}$, and in one dimension it vanishes identically although the whole defect is then scale mismatch. Varying the density $\mu$ changes neither term. A locally adapted scale in \eqref{eq:kernelc} would trade one term against the other, which is why the two are separated here rather than absorbed into the coder.
+
+\begin{corollary}[Task-null directions]\label{cor:dim}
+Let $h^{-1}g$ have eigenvalues $\zeta_1,\dots,\zeta_r$ on task-sensitive directions and let the surface scale the $m-r$ task-null directions of $g_\eta$ by $\varepsilon$, so that their eigenvalue is $\eta/\varepsilon^2$. With $\bar\zeta=\frac1r\E\sum_{i\le r}\zeta_i$, the defect is minimized over $\varepsilon$ at $\varepsilon^2=\eta/\bar\zeta$, and a surface with $\varepsilon=1$ loses
+\begin{equation}
+ \frac{m-r}2\ln\frac{\bar\zeta}{\eta}+\frac m2\ln\frac{r\bar\zeta+(m-r)\eta}{m\bar\zeta} \label{eq:dimloss}
+\end{equation}
+nats relative to that minimum.
+\end{corollary}
+\begin{IEEEproof}
+The stationarity condition of $\frac m2\ln\big((r\bar\zeta+(m-r)\nu)/m\big)-\frac{m-r}2\ln\nu$ in $\nu=\eta/\varepsilon^2$ is $\nu=\bar\zeta$.
+\end{IEEEproof}
+The minimizer is the isometric surface of Theorem~\ref{thm:defect} written in the raw chart. Since $\varepsilon\propto\sqrt\eta$ is the weight $g_\eta$ itself assigns to task-null directions, the corollary does not describe collapse: for every $\eta>0$ the optimal surface has dimension $m$. It quantifies instead the rate penalty of ignoring task anisotropy, about $\frac{m-r}2\ln(1/\eta)$ nats as $\eta\downarrow0$.
+
+\subsection{The reference geometry}
+For a unit feature $u$ and a frozen head $q$, the lift $z=(2\sqrt{q(u)},\sqrt{2\eta}\,u)$ has squared chord equal to twice the joint cost to second order, since the chord of $2\sqrt q$ yields the Fisher--Rao form and the KL divergence is half of it. It is therefore isometric up to scale for $g_\eta$, and $C^g_{ij}=\|z_i-\bar z_j\|^2$ attains the Blahut optimum of the evaluation cost under the masses of \eqref{eq:kernel}. This lift is the reference geometry: any smooth deformation of it can only add defect, and a coder that already acts in it has nothing left to gain from the surface. The informative test starts from the raw features, whose geometry is inherited from the backbone and carries no guarantee of alignment.
+
+\section{Alignment Loss}
+Equation \eqref{eq:split} is a differentiable functional of the embedding, so it can be minimized directly. With $g$ and $h$ evaluated in a common local frame, let $\lambda_1,\dots,\lambda_m$ be the eigenvalues of $h^{-1}g$, $a=\frac1m\sum_i\lambda_i$, and
+\begin{equation}
+ \begin{aligned}
+ L_{\rm d}&=2\,\E\ln a-\tfrac12\,\E\sum_i\ln\lambda_i,\\
+ L_{\rm f}&=2\ln\E a-\tfrac12\,\E\sum_i\ln\lambda_i,
+ \end{aligned}\label{eq:losses}
+\end{equation}
+for $m=4$, which is \eqref{eq:split} without an additive constant. $L_{\rm d}$ is the direction term alone, the rate-calibrated counterpart of a similarity score; $L_{\rm f}$ is the full defect. Everything in \eqref{eq:losses} is computable from derivatives of the frozen encoder and of the candidate surface at the same points, so training requires only samples of $U$. It uses no anchors, no codebook assignment and no channel realization: the surface is fitted to the semantic geometry, and the codebook and the link are applied afterwards, unchanged, at deployment.
+
+For each state we take the $32$ nearest fitting neighbours, extract the four leading local PCA directions, and differentiate the lift and the candidate surface along them by central differences; $g$ and $h$ restricted to that slice are positive definite by construction, and \eqref{eq:losses} is evaluated on their four eigenvalues. Batch means approximate the expectations in \eqref{eq:losses}. The surface is the principal-component projection of the feature into $d$ dimensions plus a two-layer residual network of width $128$ initialized at zero, so all objectives start from the same map and differ only in what they descend.
+
+\section{Results}
+\subsection{Excess rate on a circle and a torus}
+We compute the rate of the coder \eqref{eq:kernelc} on $720$-state grids and compare with the Blahut optimum of the evaluation cost at equal distortion (Table~\ref{tab:defect}, Fig.~\ref{fig:components}). On a circle with $g=d\theta^2$ and a surface of speed $1+0.5\cos\theta$, the excess for a uniform source rises to $0.2110$ bit at $D_g=0.005$ against $\Lambda=0.2112$ bit, and optimizing the masses does not remove it, which is Theorem~\ref{thm:defect} for a surface that is conformal but not globally scaled. Its similarity score equals that of a perfectly aligned surface, so a score-based criterion reports no mismatch where the rate pays $0.211$ bit. For a tilted source the defect is $0.141$ bit and the optimized-mass excess reaches $0.140$ bit; mass optimization now matters at coarse distortion ($0.056$ against $0.370$ bit at $D_g=1$) and vanishes as resolution grows. A matched surface with uniform masses shows the mirror image: its excess is a pure density effect, falling from $0.195$ bit to $0.002$ bit. The density therefore governs coarse distortion and the surface governs the residual.
+
+\begin{figure}[t]\centering
+\includegraphics[width=.96\columnwidth]{figures/defect_components.png}
+\caption{Rate excess over the Blahut optimum at equal distortion (markers) and the defect $\Lambda$ (dotted). (a)~A conformal but not globally scaled circle approaches the defect whether or not the masses are optimized. (b)~On the torus, rescaling the task-null coordinate removes all but $0.014$ bit.}\label{fig:components}\end{figure}
+
+\begin{table}[t]
+\caption{Rate excess in bits over the Blahut optimum at equal distortion on 720-state grids, and the defect $\Lambda$.}\label{tab:defect}\centering
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llcccc@{}}\toprule
+\multicolumn{2}{@{}l}{Circle, $g=d\theta^2$} & $D\!=\!0.3$ & $0.03$ & $0.005$ & $\Lambda$\\\midrule
+Uniform $p$ & $h\ne g$, uniform mass & 0.186 & 0.209 & 0.211 & 0.211\\
+            & $h\ne g$, optimized mass & 0.198 & 0.210 & 0.211 & 0.211\\
+Tilted $p$  & $h\ne g$, optimized mass & 0.124 & 0.139 & 0.140 & 0.141\\
+            & $h=g$, uniform mass & 0.084 & 0.010 & 0.002 & 0\\\midrule
+\multicolumn{2}{@{}l}{Torus, joint cost} & $D\!=\!0.03$ & $0.003$ & $0.0005$ & $\Lambda$\\\midrule
+\multicolumn{2}{@{}l}{Raw, $h=I$} & 0.807 & 0.864 & 0.868 & 0.869\\
+\multicolumn{2}{@{}l}{Null coordinate rescaled} & 0.024 & 0.014 & 0.014 & 0.014\\
+\multicolumn{2}{@{}l}{Matched, $h=g_\eta$} & 0.007 & 0.000 & 0.000 & 0\\\bottomrule
+\end{tabular}\end{table}
+
+The second computation isolates the scale term. Take a uniform source on the flat torus $(\theta,\phi)$ with three-class posterior $q_i(\theta)=1/3+0.2\cos(\theta-2\pi i/3)$, which ignores $\phi$, and the joint cost with $\eta=0.01$. Here $m=2$, $r=1$ and $\bar\zeta=0.11$ in the raw chart. The raw surface loses $0.869$ bit by \eqref{eq:defect}. Scaling $\phi$ by $\varepsilon^2=\eta/\bar\zeta$ leaves $0.014$ bit, so rescaling the null coordinate alone recovers the loss \eqref{eq:dimloss} of $0.855$ bit, and matching the remaining variation of the Fisher speed removes the rest. Computed excesses at $D=5\times10^{-4}$ nat are $0.868$, $0.014$ and $0.000$ bit, with Blahut dual gaps below $0.002$ bit.
+
+\subsection{Defect of learned surfaces on real features}
+SEMASIA supplies frozen ResNet-18 and MobileNetV3-Small representations of CIFAR-100 and ImageNet-1K \cite{semasia}. The task is the 20-way coarse task of CIFAR-100, or 20 fixed groups of ImageNet classes; $q$ is calibrated on held-out training images, and with $\eta=0.05$ the evaluation cost is the squared chord of the lift, so that a coder in lift coordinates attains the Blahut optimum of $C^g$. Four objectives are trained from the same initialization: a finite-codebook rate--distortion objective on the anchors, $L_{\rm d}$, $L_{\rm f}$, and a similarity score $1-\E\sqrt{\lambda_{\min}/\lambda_{\max}}$. The first targets the deployed loss directly, the second fixes direction only, the third fixes both terms, and the fourth is the representation-geometry criterion applied as a training loss. All use $d=16$, $M=64$ anchors and three seeds.
+\begin{table}[t]
+\caption{Defect and its parts on held-out features, in bits, estimated on four-dimensional local slices (means over three seeds).}\label{tab:split}\centering
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llccc@{}}\toprule
+Features & Objective & Direction & Scale & Defect\\\midrule
+CIFAR-100,   & RD on anchors & 2.431 & 1.754 & 4.185\\
+ResNet-18    & similarity score & 0.649 & 1.832 & 2.481\\
+             & direction only & \textbf{0.619} & 1.801 & 2.420\\
+             & full defect & 0.883 & \textbf{0.817} & \textbf{1.699}\\\midrule
+CIFAR-100,   & RD on anchors & 2.349 & 1.663 & 4.012\\
+MobileNetV3-S & similarity score & 0.642 & 1.558 & 2.200\\
+             & direction only & \textbf{0.635} & 1.542 & 2.177\\
+             & full defect & 0.841 & \textbf{0.715} & \textbf{1.556}\\\midrule
+ImageNet,    & RD on anchors & 2.286 & 0.960 & 3.246\\
+ResNet-18    & similarity score & \textbf{0.343} & 0.784 & 1.127\\
+             & direction only & 0.376 & 0.870 & 1.246\\
+             & full defect & 0.549 & \textbf{0.285} & \textbf{0.833}\\\midrule
+ImageNet,    & RD on anchors & 1.840 & 0.600 & 2.440\\
+MobileNetV3-S & similarity score & \textbf{0.382} & 0.522 & 0.904\\
+             & direction only & 0.417 & 0.584 & 1.001\\
+             & full defect & 0.504 & \textbf{0.198} & \textbf{0.703}\\\bottomrule
+\end{tabular}\end{table}
+Table~\ref{tab:split} shows the two terms behaving as Proposition~\ref{prop:split} predicts. Both geometric objectives that include the direction term reduce it from the $2.3$--$2.4$ bit of the rate--distortion objective to $0.34$--$0.88$ bit, and the similarity score and $L_{\rm d}$ land within $0.05$ bit of each other, as their common zero set implies. Only $L_{\rm f}$ moves the other term: it lowers the scale defect from $1.56$--$1.83$ bit to $0.72$--$0.82$ bit on CIFAR-100 and from $0.52$--$0.78$ bit to $0.20$--$0.29$ bit on ImageNet, and takes the lowest total defect in all four backbones. It pays for this with a larger direction term in every case. The four objectives thus trace a frontier rather than an ordering, and which end of it is better over a finite codebook is a question for the link.
+\begin{figure}[t]\centering
+\includegraphics[width=.98\columnwidth]{figures/defect_plane.png}
+\caption{Every trained surface placed by its two defect components (three-seed means, four feature sets). The similarity score sits at the coarse end of each front; descending the full defect moves along the front toward smaller scale mismatch at the cost of a larger direction term.}\label{fig:plane}\end{figure}
+
+\subsection{Equal payload, equal rate, unequal geometry}
+Each learned surface is frozen, and its index is sent with six uncoded BPSK symbols at unit energy, with common index draws and noise realizations across objectives. The soft-assignment scale is fixed by requiring $4$ bit of pre-transmit information on validation images, which lands at $3.988$--$4.012$ bit on test images for every surface, so the comparison holds payload and rate fixed and varies only the geometry. Rayleigh fading shares one amplitude over the six symbols.
+\begin{table}[t]
+\caption{Received distortion $D_{\rm rx}$ with six BPSK symbols per image at $3.99$--$4.01$ bit of pre-transmit information ($d=16$, $M=64$, three seeds).}\label{tab:link}\centering
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}llcccc@{}}\toprule
+Features & Channel & RD & Score & Dir & Full\\\midrule
+CIFAR-100,  & AWGN 0 dB & 3.761 & 3.507 & 3.518 & \textbf{3.430}\\
+ResNet-18   & AWGN 10 dB & 2.047 & 1.576 & 1.593 & \textbf{1.462}\\
+            & Rayleigh 10 dB & 2.456 & 2.035 & 2.050 & \textbf{1.930}\\\midrule
+CIFAR-100,  & AWGN 0 dB & 3.917 & 3.540 & 3.575 & \textbf{3.498}\\
+MobileNetV3-S & AWGN 10 dB & 2.270 & 1.654 & 1.697 & \textbf{1.568}\\
+            & Rayleigh 10 dB & 2.662 & 2.103 & 2.144 & \textbf{2.027}\\\midrule
+ImageNet,   & AWGN 0 dB & 3.395 & \textbf{2.929} & 2.936 & 2.950\\
+ResNet-18   & AWGN 10 dB & 1.962 & \textbf{1.248} & 1.266 & 1.300\\
+            & Rayleigh 10 dB & 2.299 & \textbf{1.646} & 1.662 & 1.691\\\midrule
+ImageNet,   & AWGN 0 dB & 3.082 & \textbf{2.669} & 2.699 & 2.697\\
+MobileNetV3-S & AWGN 10 dB & 1.862 & \textbf{1.359} & 1.398 & 1.385\\
+            & Rayleigh 10 dB & 2.146 & \textbf{1.671} & 1.707 & 1.697\\\bottomrule
+\end{tabular}\end{table}
+Table~\ref{tab:link} is the main communication result. Against the finite-codebook rate--distortion objective, every geometric objective is better in all 32 noisy conditions of the sweep (four feature sets, two channels, four signal-to-noise ratios), by $4.3$--$36.4\%$ at equal payload and equal rate. Geometry learned from the semantic metric therefore transfers to a physical link that was never part of its training, and it does so under both AWGN and block fading.
+
+Between the geometric objectives the ordering follows the defect components. On CIFAR-100, whose raw features carry a scale defect of $1.6$--$1.8$ bit, descending the scale term as well pays a further $7.6$--$8.2\%$ at $10$ dB, and $5.2$--$7.2\%$ relative to the similarity score alone. On ImageNet the raw scale defect is only $0.5$--$0.8$ bit, and the three geometric objectives end within $4.2\%$ of each other, with the sign of the difference changing across backbones; once the scale mismatch is small, the frontier of Fig.~\ref{fig:plane} is flat in its effect on the link. Averaged over the four backbones the full defect reduces received distortion by $24.4\%$ in AWGN and $18.5\%$ under fading, against $23.4\%$ and $17.7\%$ for the similarity score. Per image, the improvement in the similarity score and the improvement in received distortion are ranked without relation: Spearman coefficients lie in $[-0.05,0.01]$ on all four backbones, whereas the defect components account for both the coarse ordering over the rate--distortion objective and the reversal inside the geometric family.
+
+\section{Conclusion}
+The rate a semantic transmitter pays for a wrong geometry is a functional of the metric mismatch, it splits into a direction part that a representation-similarity score can see and a spatial-scale part that it cannot, and both can be descended directly on the embedding without a codebook or a channel model. Exact grid computations recover the predicted defect to three digits, and surfaces trained on it dominate a finite-codebook rate--distortion objective in every noisy condition tested at equal payload and rate. Future work will learn the codebook jointly with the surface, set the relative weight of the two terms from the codebook size and the source scale spread, and extend the criterion to analog transmission, where the relevant functional is the surface area permitted by power and reach.
+\bibliographystyle{IEEEtran}
+\bibliography{IEEEabrv,ref}
+\end{document}

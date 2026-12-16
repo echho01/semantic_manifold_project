@@ -1,0 +1,236 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts,bm,amsthm}
+\usepackage{algorithmic}
+\usepackage{algorithm}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{array,multirow,booktabs}
+\usepackage{stfloats}
+\usepackage{url}
+\usepackage{balance}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\allowdisplaybreaks[4]
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+\newtheorem{lemma}{Lemma}
+\newcommand{\E}{\mathbb E}
+\DeclareMathOperator{\coker}{coker}
+\DeclareMathOperator{\VR}{VR}
+\DeclareMathOperator{\cone}{cone}
+
+\title{Received-Space Topology: Variational Protection of Semantic Representations over Finite Alphabets
+\thanks{This work was supported in part by the National Natural Science Foundation of China under Grants 62595731, 62293484 and 62621006, and the Program of Jiangsu Province under Grant NTACT-2024-Z-001.}}
+\author{\IEEEauthorblockN{Fan Gao$^{1,2}$, Youzheng Wang$^{1,2}$, Zhijin Qin$^{1,2}$, and Xiaoming Tao$^{1,2}$}
+\IEEEauthorblockA{\textit{$^1$Beijing National Research Center for Information Science and Technology (BNRist), Tsinghua University, Beijing, China} \\
+\textit{$^2$Department of Electronic Engineering, Tsinghua University, Beijing, China} \\
+gaof23@mails.tsinghua.edu.cn, \{yzhwang, qinzhijin, taoxm\}@tsinghua.edu.cn}}
+
+
+\begin{document}
+\maketitle
+\begin{abstract}
+A semantic transmitter compresses a learned representation into a fixed alphabet of codewords and carries their indices over a noisy channel, so the structure a downstream task receives is a property of the link rather than of the encoder. We give a variational theory of that structure. The functional is the length of the cross-barcode of a mapping cone built from the normalized distance matrices of the source and of the received representation of the same samples. Its first variation is carried entirely by critical cells: one persistence pairing sweep yields the loads, the functional is piecewise affine and positively homogeneous, and its local geometry at coincident critical values is of $\ell^1$ type. Two propositions govern the link. A chain bound splits the delivered term into an encoder, an alphabet and a channel contribution, and a floor lemma shows that for a frozen alphabet and a hard detector the delivered term cannot fall below a value that no encoder parameter can move. On four synthetic manifolds, topology-aware training lowers the encoder term by 89\% while the delivered term falls by 2.8\%; the alphabet term exceeds the encoder term eightfold, and an oracle assignment to the same 64 codewords attains 0.43 against 0.56 delivered. On frozen CIFAR-100 and ImageNet-1K features a 12.3\% encoder-space gain becomes 2.5\% after 64 codewords and six BPSK symbols, and protecting second-order structure requires a training batch of at least 32 samples.
+\end{abstract}
+\begin{IEEEkeywords}
+Semantic communication, persistent homology, representation topology, calculus of variations, finite codebooks, joint source--channel coding.
+\end{IEEEkeywords}
+
+\section{Introduction}
+Task-oriented transmitters map a learned representation to a finite set of receiver actions and send indices over a physical channel \cite{xie2021deepsc,gunduz2023beyond}. The receiver then answers questions about the objects it reconstructs: which samples are neighbours, whether two regions of an image belong to the same object, whether a loop exists. Each answer depends on the metric of a finite point cloud in the reconstruction space, on the alphabet that cloud is drawn from, and on the bits that survive the channel. An encoder can be protected in its own geometry and still deliver a cloud whose relations are the ones the alphabet permits.
+
+Topology has entered this loop through image-space persistence and batchwise latent persistence in deep joint source--channel coding \cite{erak2026topojscc}, through persistence descriptors as side information \cite{guo2025topocodetopologicallyinformederror}, through critical-edge losses that match the merge trees of a source batch and of its codes \cite{moor2020topological}, and through maximin affinities that supervise connectivity at pixel level \cite{turaga2009malis}. Persistent-homology functionals are optimizable through the critical simplices that carry their variation \cite{carriere2021optimizing}. What these criteria lack is a way to compare two representations of \emph{the same samples}: an unlabelled diagram forgets which sample is which, and a batch of codes describes a sample cloud rather than the source it came from. Representation Topology Divergence (RTD) compares two such representations by the cross-barcode of a mapping cone, so that point identities are kept and every degree of the source is matched against the target \cite{barannikov2022rtd}; its autoencoder form first fits the reconstruction and then adds the topological objective \cite{trofimov2023rtdae}. We adopt the cone construction as the functional and move the variable of variation from the encoder to the whole link.
+
+Our contributions are:
+\begin{itemize}
+\item \emph{Delivered topology as a variational object.} The functional $T_k$ of the cone cross-barcode, with an exact first variation on critical cells, homogeneity, and an $\ell^1$ local geometry (Proposition~\ref{prop:critical}); the query functional of named connectivity is its degree-zero member with the union--find load (Proposition~\ref{prop:critical}(iii)).
+\item \emph{The link, not the encoder.} A chain bound splitting the delivered term into encoder, alphabet and channel contributions (Proposition~\ref{prop:chain}), and a floor lemma for frozen alphabets with a hard detector (Proposition~\ref{prop:floor}, Corollary~\ref{cor:assign}).
+\item \emph{Resolution of the objective.} Higher-degree cross-bars exist only in batches at least as large as the structure they describe, which we quantify (Section~\ref{sec:res}).
+\item \emph{Evidence.} A term-by-term decomposition on four synthetic manifolds, a 32-condition comparison of trained codecs on frozen CIFAR-100 and ImageNet-1K features, and the channel conditions under which each term dominates.
+\end{itemize}
+
+\section{Model}
+\subsection{Samples, link and alphabet}
+A source is a batch of $n$ samples with identities $1,\dots,n$ and semantic coordinates $z_1,\dots,z_n\in\mathbb R^d$. The source distance matrix is $A_{ij}=\|z_i-z_j\|_2$ and its normalized form is $\bar A_{ij}=A_{ij}/q(A)$ with $q$ the $0.9$ quantile of the entries, so that $\bar A$ ignores a common scale. An encoder $F_\theta$ maps each sample to $h_i=F_\theta(x_i)\in\mathbb R^{c}$ with normalized matrix $\bar H$. A shared alphabet $\mathcal Z=\{z^{(1)},\dots,z^{(M)}\}$ of reconstruction anchors induces a Gibbs index law
+\begin{equation}
+ W_i(j)=\frac{\exp(-s\|h_i-\bar h_j\|^2)}{\sum_{m=1}^{M}\exp(-s\|h_i-\bar h_m\|^2)},\qquad j=1,\dots,M,
+\end{equation}
+with $\bar h_j=F_\theta(z^{(j)})$ and a scale $s>0$. The index $J_i$ is sent with $B=\lceil\log_2M\rceil$ uncoded BPSK symbols under a symbol-power budget $\sum_{j}b_jp_j=k$, and the detector returns $\hat J_i$ with transition matrix $P_{j\ell}$. The receiver acts by outputting the semantic coordinate $z^{(\hat J_i)}$, and the delivered cloud has normalized matrix $\bar R$ built from those coordinates. Training uses the soft cloud $\bar z_i=\sum_jW_i(j)P_{j\ell}z^{(\ell)}$ and evaluation the hard one, so that encoder, alphabet and channel are separate objects.
+
+Three consequences of this interface deserve statement. First, the encoder never touches the receiver space: its entire output enters the cloud through the index law, so the only quantities that reach the Cone are the codeword coordinates and the indices. Second, the number of distinct codewords in a block, not the number of samples, bounds how many distinct clouds the receiver can present; $16$ samples drawn from $64$ codewords occupy $14$ of them in all four synthetic sets and in every trained arm we examine. Third, the bit level enters only through $P$: with $B$ symbols and one gain per block, $P$ is fixed by the SNR and by the fading law, and the design variables of the loop are $\theta$, $s$ and $\mathcal Z$.
+
+\subsection{The cone cross-barcode}
+For normalized matrices $\bar A,\bar B$ put $C_{ij}=\min(\bar A_{ij},\bar B_{ij})$ and
+\begin{equation}
+ M(\bar A,\bar B)=\begin{pmatrix}\bar A&U&0\\ U^{\top}&C&\infty\\ 0^{\top}&\infty^{\top}&0\end{pmatrix},
+\end{equation}
+where $U_{ij}=\bar A_{ij}$ for $i\le j$ and $\infty$ otherwise. The first block is the source cloud, the second the target cloud with each distance replaced by the smaller of the two, and the last is an apex joined to every target vertex at zero cost. The Vietoris--Rips filtration of $M$ over $\mathbb F_2$ is the mapping cone of the inclusion $C_*(\VR_t(\bar B))\hookrightarrow C_*(\VR_t(\bar A))$, and at each threshold the pair sits in the exact sequence
+\begin{equation}
+ 0\to C_*(\VR_t(C))\to C_*(\cone_t)\to C_*(\VR_t(\bar A))[-1]\to 0 .
+\end{equation}
+With $i_{k,t}:H_k(\VR_t(\bar A))\to H_k(\VR_t(C))$ induced by inclusion,
+\begin{equation}
+ \dim H_k(\cone_t)=\dim\coker i_{k,t}+\dim\ker i_{k-1,t},\qquad k\ge1, \label{eq:cone}
+\end{equation}
+so degree $k$ counts the $k$-classes the map destroys together with the $(k-1)$-classes it creates. With $\mathcal B_k$ the positive intervals of the cone and $r_k(\bar A,\bar B)=\sum_{(b,d)\in\mathcal B_k}(d-b)$, the delivered functional is
+\begin{equation}
+ T_k(\bar A,\bar B)=\tfrac12\big[r_k(\bar A,\bar B)+r_k(\bar B,\bar A)\big]. \label{eq:Tk}
+\end{equation}
+In degrees one and two, $T_1$ sees components the alphabet fails to keep together and loops it creates, and $T_2$ sees loops it closes and voids it opens. The lengths are computed by a persistence reducer on the cone \cite{bauer2021ripser} in one pass over the filtration; on a $16$-sample block with degrees up to three the pass takes a few milliseconds, so evaluation of a $32$-block test set is a matter of seconds and the training cost is dominated by the reducer rather than by the network.
+
+Two alternatives were available and are rejected for a reason. The bottleneck distance between the diagrams of the two clouds is stable but not differentiable and is computed by a matching rather than by a sweep; the Wasserstein distance of ordinary diagrams is stable and differentiable but compares \emph{sets} of intervals, so it forgets which sample is which and returns zero for two clouds related by a symmetry of the alphabet. The cross-barcode keeps identities and is a sum of filtration values, hence a piecewise affine function of the entries, which is what Proposition~\ref{prop:critical} exploits.
+
+\subsection{Design problem}
+With $D_{\rm sem}=\E\|z-\hat z\|_2^2/d$ the semantic distortion, the link is trained on
+\begin{equation}
+ \min_{\theta,\,s}\ D_{\rm sem}+\sum_{k=1}^{3}\lambda_k\,\E\,T_k(\bar A,\bar R)\quad\text{s.t.}\ \sum_{j}b_jp_j=k . \label{eq:problem}
+\end{equation}
+The weights $\lambda_k$ are the only place where degrees are traded, and Section~\ref{sec:res} fixes the batch at which each degree is estimable at all.
+
+\section{Variational Theory}
+\subsection{Critical cells}
+\begin{proposition}\label{prop:critical}
+Fix a region of matrices on which the order of the entries of $M(\bar A,\bar B)$ is constant.
+(i) Every birth and death value of a bar is the maximum of the weights of one cell, so $r_k$ is affine in the entries with a gradient supported on the cells that attain those maxima, and one pairing sweep returns all coefficients.
+(ii) $T_k$ is positively homogeneous of degree one and piecewise affine, and at a coincidence of two critical values its one-sided derivative set is a polyhedral cone; the local geometry is that of a weighted $\ell^1$ norm and not of a Riemannian metric.
+(iii) In degree zero, under an all-pairs query law with a uniform threshold, the functional is the mean absolute difference of merge levels and its first variation is the critical load $c(v)=\big(N_v^2-\sum_jn_{v,j}^2\big)/n^2$, where $N_v=1+\sum_jn_{v,j}$ is the size of the component created when $v$ enters and $n_{v,j}$ are the sizes it merges.
+\end{proposition}
+\begin{IEEEproof}
+(i) A simplex of a Vietoris--Rips filtration enters at the maximum of its edge weights, and a persistence pair has birth and death equal to the filtration values of two cells; a maximum of coordinates is differentiated by the indicator of its maximizing coordinate. (ii) Scaling all entries scales all filtration values, hence all lengths; a maximum is not differentiable where two arguments coincide, and the one-sided derivative set of a finite maximum is the convex hull of the active indicators. (iii) The merge level $m(a,b)$ of a pair is reached at the vertex whose activation first joins it, and the pairs first joined by $v$ are those inside its new component that were not inside a component before it entered.
+\end{IEEEproof}
+Locally the delivered functional is a weighted $\ell^1$ norm with weights read off the cone in a single sweep, so a small perturbation costs in proportion to its size rather than to its square. Statement (iii) identifies the named-connectivity functional of task-aware transmission with the degree-zero member of the family: it is not a separate criterion but the bottom of a graded one, and on a graph it is computed by one union--find pass.
+
+\subsection{Where the delivered term comes from}
+\begin{proposition}\label{prop:chain}
+Let $\|X\|_\infty=\max_{ij}|X_{ij}|$ and let $N_k$ be the number of positive bars of the cone in either direction.
+(i) $|T_k(\bar A,\bar B)-T_k(\bar A',\bar B)|\le2N_k\|\bar A-\bar A'\|_\infty$.
+(ii) Since $T_k(\bar A,\bar A)=0$, the delivered term obeys
+\begin{multline}
+ T_k(\bar A,\bar R)\ \le\ 2N_k\Big[\|\bar A-\bar H\|_\infty+\|\bar H-\bar Q\|_\infty\\
++\|\bar Q-\bar R\|_\infty\Big],\qquad k\ge1, \label{eq:chain}
+\end{multline}
+where $\bar Q$ is the noiseless cloud of chosen anchors.
+\end{proposition}
+\begin{IEEEproof}
+(i) An entrywise perturbation of size $\varepsilon$ changes every filtration value of the cone by at most $\varepsilon$, so the sublevel complexes are $\varepsilon$-interleaved and the diagrams are within $\varepsilon$ in bottleneck distance \cite{cohensteiner2007stability,chazal2016structure}; each of the $N_k$ lengths moves by at most $2\varepsilon$ in each direction, and the average in \eqref{eq:Tk} halves the constant. (ii) Apply (i) along the chain $\bar A\to\bar H\to\bar Q\to\bar R$ with the triangle inequality of the maximum norm, and note that the bracket vanishes when $\bar R=\bar A$ because the cone of the identity has vanishing reduced homology in every degree by \eqref{eq:cone}.
+\end{IEEEproof}
+The three bracketed terms of \eqref{eq:chain} are the geometry of the encoder, the alphabet with its index assignment, and the channel. Its content is that the delivered functional is controlled by a sum whose first member alone depends on $\theta$: a criterion evaluated in the latent space measures $\|\bar A-\bar H\|_\infty$ and nothing else.
+
+The bound passes through the maximum norm because $T_k$ itself does not satisfy a triangle inequality. On random triples of eight points in $\mathbb R^5$ the inequality $T_1(\bar A,\bar C)\le T_1(\bar A,\bar B)+T_1(\bar B,\bar C)$ held in every one of sixty trials, while $T_2$ failed it in nine, by up to $50\%$ in relative terms, and adding the next degree as a correction term did not repair the failures. The chain \eqref{eq:chain} is therefore stated for the norm that does: it is a bound, and a loose one when $N_k$ is large, but its three members are separately measurable, which is what the experiments below exploit.
+
+\subsection{The alphabet floor}
+\begin{proposition}\label{prop:floor}
+Fix the alphabet $\mathcal Z$, the bit mapping and a deterministic detector. Then every received cloud belongs to the finite set $\mathcal Q=\{(\bar Z_{j_1},\dots,\bar Z_{j_n}):j\in[M]^n\}$ of clouds supported on the alphabet, so for every sample and every channel realization
+\begin{equation}
+ T_k(\bar A,\bar R)\ \ge\ T_k^\star(\bar A):=\min_{q\in\mathcal Q}T_k(\bar A,q), \label{eq:floor}
+\end{equation}
+and $T_k^\star$ does not depend on the encoder parameters. Hence $\inf_\theta\E T_k\ge\E T_k^\star$, and $T_k^\star$ is non-increasing in $M$: enlarging the alphabet or replacing its anchors are the only operations that lower the bound.
+\end{proposition}
+\begin{IEEEproof}
+The realized cloud is an element of $\mathcal Q$, and a minimum over a set is a lower bound for each of its elements. The map $\theta\mapsto T_k(\bar A,\bar R)$ therefore has an image contained in $[T_k^\star,\infty)$. If $\mathcal Z\subset\mathcal Z'$ then $\mathcal Q\subset\mathcal Q'$ and the minimum over the larger set is no greater.
+\end{IEEEproof}
+\begin{corollary}\label{cor:assign}
+At a fixed alphabet the assignment $i\mapsto J_i$ is the only free variable. The nearest-anchor assignment in the semantic space is feasible, so $T_k(\bar A,\bar O)$ with $\bar O$ its cloud upper-bounds the floor, and the gap between the delivered term and $T_k(\bar A,\bar O)$ is a certificate of what the encoder and the detector leave unused.
+\end{corollary}
+The floor separates two questions that a training loss mixes: what the alphabet forbids, which no optimizer can repair, and what the assignment and the detector waste, which an optimizer can. Reporting the delivered term together with the oracle value of the same alphabet attributes each part.
+
+\section{Training and Resolution}\label{sec:res}
+\emph{Objective.} The objective \eqref{eq:problem} is minimized by backpropagating through the critical cells of Proposition~\ref{prop:critical}. At every step the soft cloud $\bar z_i$ is formed from the index law and the channel, the cone $M(\bar A,\bar H)$ is rebuilt, and the pairing is read off. Each length is then a linear form in the entries of the two distance matrices, with coefficient $+1$ at the edge that sets a death and $-1$ at the edge that sets a birth, so a single backward pass through the reducer gives the gradient without differentiating the reduction itself. Where two critical values coincide the coefficient is not unique; we take the pairing that the reducer returns and rely on subgradient descent, which is consistent with the polyhedral local geometry of Proposition~\ref{prop:critical}(ii). Degrees are weighted as $\lambda_k\propto2^{k-1}$ so that the shorter high-degree bars are not dominated by degree one.
+
+\emph{Two phases.} Following the reconstruction-then-topology schedule, the encoder and decoder are first fitted to the semantic coordinate alone, and the topological phase then trains the encoder and the assignment with the alphabet frozen. The alphabet is held fixed because it is the design variable of Proposition~\ref{prop:floor}: training anchors and encoder together confounds the two, and a floor computed from a moving alphabet measures nothing. The common reconstruction batch is $64$ samples; the topological term draws its own batch, whose size is the subject of the rest of this section.
+
+\emph{Resolution.} A degree-$k$ cross-barcode needs at least $k+2$ samples to exist and, in practice, far more to be non-zero. On the trained codecs of Section~\ref{sec:real} the degree-three term is non-zero in 4.7\% of blocks at 16 samples and in 47.4\% at 32, so a batch of 16 reports a third-order objective that is almost everywhere zero. Training the same encoder with batches of 16 and 64 samples changes the outcome qualitatively: on the four backbone pairs of Section~\ref{sec:real} the 16-sample objective leaves the 500-point encoder cross-barcode 10.1\% above that of a plain autoencoder, while the 64-sample objective lowers it by 12.3\%. A batch at the resolution of the structure is therefore part of the specification of the criterion and not a throughput parameter.
+
+\section{Experiments}
+\subsection{Protocol}
+\emph{Data.} Four synthetic manifolds with known structure: a ring, a sphere, two moons and a narrow bridge; each source is observed in $32$ dimensions and coded in $4$. Two image feature sets, CIFAR-100 and ImageNet-1K, with ResNet-18 and MobileNetV3-Small frozen backbones coded in $16$ dimensions; the receiver task is a $20$-way coarse label and the semantic coordinate is $z=(2\sqrt{q},\sqrt{0.1}x)$ with $q$ the calibrated task posterior.
+\emph{Link.} $M=64$ anchors, $B=6$ BPSK symbols, mutual information calibrated to $4$ bits on a validation split; AWGN and coherent block Rayleigh fading at $0$, $5$, $10$ and $15$~dB, noiseless transmission and encoder space as references. Three seeds; $2048$ test samples in $32$ blocks; cross-barcodes on the first $16$ samples of each block and ordinary diagrams on all $64$; all distances normalized by their $0.9$ quantile. This is a channel simulation.
+
+\begin{table}[t]\centering
+\caption{Chain terms of degree one on four synthetic manifolds, 16-sample blocks, AWGN 10~dB. Means over manifolds and three seeds. The oracle column is the same 64 codewords with nearest-anchor assignment; $D$ is the semantic distortion.}\label{tab:chain}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccccc}\toprule
+Arm & Encoder & Alphabet & Delivered & Channel & Oracle & $D$\\\midrule
+AE & 0.658 & 0.579 & 0.579 & 0.000 & 0.429 & 0.0418\\
+TopoAE & 0.098 & 0.564 & 0.564 & 0.000 & 0.429 & 0.0378\\
+RTD-AE & 0.072 & 0.563 & 0.563 & 0.000 & 0.429 & 0.0380\\\bottomrule
+\end{tabular}\end{table}
+
+\begin{table}[t]\centering
+\caption{Degree-one terms per synthetic manifold at 10~dB AWGN. Encoder and delivered columns are the same functional before and after the alphabet.}\label{tab:manifold}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccc}\toprule
+& \multicolumn{2}{c}{Encoder} & \multicolumn{2}{c}{Delivered} & \\\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Manifold & AE & RTD-AE & AE & RTD-AE & Oracle\\\midrule
+Ring & 0.882 & 0.061 & 0.474 & 0.426 & 0.271\\
+Sphere & 0.486 & 0.096 & 1.065 & 1.056 & 0.827\\
+Two moons & 0.437 & 0.083 & 0.406 & 0.402 & 0.292\\
+Narrow bridge & 0.827 & 0.047 & 0.370 & 0.367 & 0.324\\\bottomrule
+\end{tabular}\end{table}
+
+\subsection{The chain, term by term}
+Table~\ref{tab:chain} evaluates every term of \eqref{eq:chain}. Topology-aware training lowers the encoder term from $0.658$ to $0.072$, a reduction of $89\%$, and leaves the delivered term at $0.563$ against $0.579$, a reduction of $2.8\%$. The alphabet term exceeds the encoder term of the trained model by a factor of eight, and the noiseless cloud of chosen anchors already carries the whole of the delivered value: quantization is where the structure is lost, and the encoder has been trained to place a cloud it no longer controls. The same 64 codewords under the oracle assignment of Corollary~\ref{cor:assign} attain $0.429$, $24\%$ below what either trained codec delivers, so the floor bound \eqref{eq:floor} is not tight and the assignment retains a measurable margin.
+
+Table~\ref{tab:manifold} separates the four manifolds. The encoder term falls by $80$ to $94\%$ on every one of them, while the delivered term falls by $0.7\%$ on the narrow bridge and by $10.2\%$ on the ring. The order of the delivered gains follows the order of the oracle values rather than the order of the encoder gains: the ring has the least expensive alphabet ($0.271$) and the sphere the most expensive ($0.827$), because $64$ anchors cover a one-dimensional loop far better than a two-dimensional sphere of the same diameter. Where the alphabet is cheap, an improvement in the encoder reaches the receiver; where it is expensive, the same improvement is absorbed.
+
+\begin{table}[t]\centering
+\caption{Channel term of \eqref{eq:chain} for the RTD-AE codec on the four synthetic manifolds, and the delivered term it belongs to.}\label{tab:channel}
+\begin{tabular}{lcccc}\toprule
+ & 0~dB & 5~dB & 10~dB & 15~dB\\\midrule
+AWGN & 1.462 & 0.200 & 0.000 & 0.000\\
+ & (1.587) & (0.693) & (0.563) & (0.563)\\
+Rayleigh & 1.771 & 1.120 & 0.507 & 0.186\\
+ & (1.820) & (1.343) & (0.908) & (0.688)\\\bottomrule
+\end{tabular}\end{table}
+
+Table~\ref{tab:channel} and Fig.~\ref{fig:channel} locate the channel. With six BPSK symbols the per-symbol error at $10$~dB is $Q(\sqrt{20})\approx8\times10^{-6}$, so in AWGN the channel term vanishes above $5$~dB and the delivered term equals the alphabet term to four digits. Fading shifts the whole picture: one gain per block makes the channel term $0.507$ at $10$~dB and $0.186$ at $15$~dB, and it crosses the alphabet term between $9$ and $10$~dB. Above that crossing the delivered structure is set by the alphabet; below it the channel dominates and the alphabet is irrelevant. Protection against the channel is thus a question about fading blocks and about how many samples share a gain, not about the average SNR.
+
+\begin{figure}[t]\centering
+\includegraphics[width=.92\columnwidth]{figures/channel.png}
+\caption{Channel term of degree one for the RTD-AE codec on the four synthetic manifolds, against the alphabet and encoder terms of the same codec. AWGN reaches numerical zero between $5$ and $10$~dB; Rayleigh fading crosses the alphabet term near $9.5$~dB.}
+\label{fig:channel}\end{figure}
+
+\begin{table}[t]\centering
+\caption{500-point cross-barcode on frozen features, $10$~dB AWGN, three seeds. Encoder and receiver columns are the same functional evaluated before and after the alphabet and channel.}\label{tab:real}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccccc}\toprule
+ & \multicolumn{3}{c}{Encoder space} & \multicolumn{3}{c}{Received}\\\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Backbone & AE & RTD-AE & 64-pt & AE & RTD-AE & 64-pt\\\midrule
+CIFAR-100, R-18 & 36.09 & 41.21 & 31.82 & 77.61 & 77.35 & 74.76\\
+CIFAR-100, MNv3-S & 31.37 & 32.75 & 25.40 & 76.25 & 76.07 & 73.80\\
+ImageNet, R-18 & 23.12 & 27.12 & 21.01 & 77.50 & 76.62 & 75.48\\
+ImageNet, MNv3-S & 20.20 & 20.86 & 18.91 & 83.03 & 83.12 & 82.41\\\midrule
+Mean change & \multicolumn{2}{c}{$-12.3\%$} & & \multicolumn{2}{c}{$-2.5\%$} &\\\bottomrule
+\end{tabular}\end{table}
+
+\subsection{Real features}\label{sec:real}
+Table~\ref{tab:real} repeats the comparison on frozen backbones with the same $64$ anchors and six symbols. The 64-sample objective lowers the encoder cross-barcode on all four backbones by $12.3\%$ on average, and the delivered term by $2.5\%$. The ratio of the two gains, five to one, is the synthetic result of Table~\ref{tab:chain} at a smaller amplitude: on features whose local structure is smoother than a synthetic manifold, the alphabet costs relatively less, and part of the encoder gain survives. The same asymmetry appears in ordinary persistence, where the 64-sample objective lowers the encoder-space $H_1$ and $H_2$ errors by $5.1\%$ and $17.5\%$ while the received errors move by $0.4\%$ and $-2.5\%$. Degree two is the clearest case: the encoder learns to keep voids and the receiver does not see them, because a void is a feature of at least a dozen points and the alphabet contracts the cloud until they collapse.
+
+The direction holds in every one of the twelve backbone-seed pairs. The encoder gain ranges from $3.8\%$ to $20.9\%$ with a mean of $11.6\%$, the delivered gain from $0.4\%$ to $4.8\%$ with a mean of $2.6\%$, and the delivered gain is positive in all twelve. Its spread is largely a mobility effect: the two CIFAR-100 backbones, whose codewords are used more evenly, gain between $2.1\%$ and $4.8\%$, while ImageNet with MobileNetV3-Small, whose delivered term is the largest in the table, gains between $0.4\%$ and $1.3\%$. An alphabet that is already the binding constraint has little room to transmit an encoder improvement, which is what Corollary~\ref{cor:assign} predicts.
+
+\subsection{Degrees and batch}
+Table~\ref{tab:real} also shows why degree matters. At 16 samples the degree-three term is zero in $95.3\%$ of blocks and the objective reduces to degree one, so a third-order penalty that reports a near-zero loss is not protecting anything. Raising the batch to 32 makes the term non-zero in $47.4\%$ of blocks, and the 64-sample training of Table~\ref{tab:real} is what the resolution argument of Section~\ref{sec:res} requires. Jointly optimizing degrees one to three on top of the 64-sample objective changes the delivered term by $-0.2\%$ and the ordinary $H_2$ error by $+0.7\%$, inside the seed spread; the higher degrees act as a resolution condition on the criterion rather than as separate gains.
+
+\begin{figure}[t]\centering
+\includegraphics[width=.92\columnwidth]{figures/chain.png}
+\caption{Terms of the chain bound \eqref{eq:chain} on four synthetic manifolds at $10$~dB AWGN. The encoder term collapses under topology-aware training; the alphabet term, and with it the delivered term, does not. The dashed line is the oracle assignment of the same 64 codewords.}
+\label{fig:chain}\end{figure}
+
+\subsection{Degree two}
+The same decomposition in degree two sharpens both conclusions. On the four synthetic manifolds at $10$~dB AWGN the degree-two encoder term falls from $0.057$ to $0.013$ under RTD-AE training, a reduction of $77\%$, while the delivered term moves from $0.046$ to $0.044$, a reduction of $4.3\%$; the alphabet term is $3.4$ times the trained encoder term, and the oracle value of the same $64$ codewords is $0.034$, so $29\%$ of the delivered value is available from the assignment alone. The floor therefore constrains degree two more tightly than degree one in relative terms, which is consistent with the ordinary-diagram result of Section~\ref{sec:real}: the encoder learns to keep voids, and a void needs enough anchors to survive quantization at all.
+
+The channel enters earlier in degree two. At $10$~dB under block Rayleigh fading the degree-two channel term is $0.064$, above the alphabet term of $0.044$, whereas in degree one it is $0.507$ against $0.563$ and still below. Higher-degree features are shorter bars, so the same number of flipped indices moves them across a larger fraction of their length. This is the sharpest form of the resolution argument: not only does a higher degree require more samples to exist, it also requires a cleaner link to be measurable, and the two requirements pull in the same direction, toward larger blocks and fewer samples per fading gain.
+
+\subsection{The levers}
+The theory names three, and the measurements separate them. The first is the alphabet size $M$: the floor \eqref{eq:floor} falls when $M$ grows or when the anchors move, and on the ring the same $64$ anchors already admit $0.271$ while on the sphere they admit $0.827$, so the cost of an alphabet is a property of the manifold it must cover rather than of the number of codewords. The second is the assignment: at fixed $M$ and fixed bits, the gap between the delivered $0.563$ and the oracle $0.429$ is available without a single extra channel use, and it is the only lever that costs nothing. The third is the bit level: in AWGN the channel term is zero above $5$~dB, while under block fading it exceeds the alphabet term below $9.5$~dB, so an index assignment that groups samples sharing a gain, and a block structure that keeps the group small, act on the same quantity that the encoder cannot move. Training enters only through the smallest of the four terms in Table~\ref{tab:chain}, and this is why a 12.3\% gain in encoder geometry becomes a 2.5\% gain on the link.
+
+\section{Conclusion}
+The structure a semantic link delivers is governed by its alphabet. A cone cross-barcode gives that structure an exact first variation carried by critical cells and a chain bound whose terms separate the encoder, the alphabet and the channel, and for a frozen alphabet the delivered term has a floor no encoder parameter can move. On synthetic manifolds an $89\%$ gain in encoder geometry becomes $2.8\%$ after $64$ codewords, and on frozen image features a $12.3\%$ gain becomes $2.5\%$. Future work will place the anchors themselves under the variational objective, so that the alphabet is designed by the same criterion that judges it.
+\bibliographystyle{IEEEtran}
+\bibliography{IEEEabrv,ref}
+\end{document}

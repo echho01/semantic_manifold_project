@@ -1,8 +1,21 @@
-# 工作三研究索引 · 保持位置连通关系的拓扑学习
+# 工作三研究索引 · 有限码本下的接收拓扑
 
 [Conference 主稿](../main.tex) · [论文 PDF](../build/main.pdf) · [书目](../ref.bib) · [信道、对照方法与实验矩阵](EXPERIMENTS.md)
 
-主线是一个变分问题：关系泛函 $\mathcal R[\hat f;f]$ 是收发两侧对同一位置对的连通回答不一致的概率。主稿给出它的精确一阶变分（一般位置场上的临界载荷、二值图上的像素影响），说明持久图泛函的变分缺什么，再由变分推出功率分配，并用逆定理把多项询问折算成一次传输的资源。
+[版本和运行方法](../../SUBMISSION.md) · [正文推导](../main.tex) · [合成实验及小规模穷举](rtd_channel_1215/assignment.py) · [图表](make_figures.py)
+
+| 论文内容 | 可复核的结果 |
+|---|---|
+| 合成点云、MST 下界和离散搜索 | [分块结果](rtd_channel_1215/assignment.csv) · [图 1](../figures/alphabet.pdf) |
+| CIFAR-100，16 点、跨块与 64 点 | [16 点](rtd_channel_1215/assignment_cifar.csv) · [预算扫描](rtd_channel_1215/transfer.csv) · [图 2](../figures/transfer.pdf) · [64 点](rtd_channel_1215/matched64.csv) |
+| 临界边、合并、全条形码与点对错误率 | [新增实验](../../experiments/edge_pair_controls.py) · [逐块](rtd_channel_1215/edge_pair.csv) · [配对汇总](rtd_channel_1215/objectives.csv) · [图 3](../figures/objectives.pdf) |
+| 点对连通任务 | [脚本](../../experiments/query_test.py) · [误判分解](rtd_channel_1215/query_test.csv) |
+| 既有神经网络三种子对照 | [协议](rtd_channel_1215/方法与复现.md) · [16 点训练](rtd_channel_1215/real/scale500.csv) · [64 点训练](rtd_channel_1215/real/wide_results.csv) |
+
+## 历史研究记录
+
+下列图像网格、轨道率失真、功率分配和早期链路推导对应旧版。现稿的码本下界和合并项证明见正文第三节。
+[早期特征实验](feature_topology_1215/README.md) · [12 月 15 日实验](rtd_channel_1215/README.md) · [当时的推导](derivations/received_topology.md)
 
 | 数学推导 | 与当前工作的关系 |
 |---|---|
