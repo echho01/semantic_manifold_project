@@ -1,0 +1,32 @@
+\documentclass[border=0pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext}
+\usepackage{newtxmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm,
+  box/.style={draw=black, line width=0.55pt, rounded corners=0.8pt,
+    minimum width=2.65cm, minimum height=1.22cm, align=center, inner sep=1.2pt,
+    font=\fontsize{6.3}{7.4}\selectfont},
+  arr/.style={-{Latex[length=1.5mm,width=1.05mm]}, line width=0.55pt},
+  darr/.style={-{Latex[length=1.5mm,width=1.05mm]}, line width=0.5pt, dashed},
+  lab/.style={font=\fontsize{6.2}{7.0}\selectfont, inner sep=1.4pt}
+]
+% transmitter row
+\node[box] (A) at (1.45,2.50) {Semantic source\\[1pt] $U\sim p$ on $(\mathcal M,g)$};
+\node[box] (B) at (4.50,2.50) {Coding geometry\\[1pt] $(\mathcal M,h)$, $h=J_F^\top J_F$};
+\node[box] (C) at (7.55,2.50) {Gibbs reproduction $V$\\[1pt] $\mathbb E[\delta(U,V)]\le D$};
+% receiver row (right to left)
+\node[box] (F) at (7.55,0.66) {Digital link\\[1pt] 6 BPSK symbols\\ AWGN / Rayleigh};
+\node[box] (E) at (4.50,0.66) {Hard detection\\[1pt] index $\hat{j}\rightarrow$ anchor $x_{\hat{j}}$};
+\node[box] (D) at (1.45,0.66) {Received distortion\\[1pt] $D_{\mathrm{rx}}=\mathbb E[\delta(U,x_{\hat j})]$};
+% arrows
+\draw[arr] (A.east) -- (B.west) node[midway,above=1.2pt,lab] {$F$};
+\draw[arr] (B.east) -- (C.west) node[midway,above=1.2pt,lab] {$W_{s}$};
+\draw[arr] (C.south) -- (F.north) node[midway,left=1pt,lab] {64-anchor test: index $j$};
+\draw[arr] (F.west) -- (E.east);
+\draw[arr] (E.west) -- (D.east);
+\draw[darr] (A.south) -- (D.north) node[midway,right=1pt,lab] {reference $U$};
+\end{tikzpicture}
+\end{document}

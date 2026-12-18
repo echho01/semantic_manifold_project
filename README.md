@@ -7,8 +7,8 @@
 | 工作 | 论文形式 | 主稿 | 研究过程 |
 |---|---|---|---|
 | 语义流形率失真 | IEEE Transactions（拟投 IEEE Transactions on Communications，现 16 页） | [LaTeX](manifold_rd/main.tex) · [PDF](manifold_rd/build/main.pdf) | [证明、真实特征与信道实验](manifold_rd/research/README.md) · [主线：三层语义率失真](manifold_rd/research/derivations/framework.md) · [接收机字母表与信道极限](manifold_rd/research/derivations/structure_and_limits.md) · [对 Word 与 PPT 的批判性对照](manifold_rd/research/notes/06_framework_critique.md) |
-| 从 MSA 到语义编码的码率代价 | IEEE Communications Letters，5 页 | [LaTeX](variational_curve/main.tex) · [PDF](variational_curve/build/main.pdf) | [方向与尺度、局部温度及真实特征](variational_curve/research/README.md) |
-| 有限码本下的接收拓扑 | IEEE VTC2027-Fall，6 页 | [LaTeX](variational_topology/main.tex) · [PDF](variational_topology/build/main.pdf) | [碰撞下界、分块指派及连通询问](variational_topology/research/README.md) |
+| 面向可靠通信的语义流形几何变分学习 | IEEE Communications Letters，5 页 | [LaTeX](variational_curve/main.tex) · [PDF](variational_curve/build/main.pdf) | [方向与尺度、局部温度及真实特征](variational_curve/research/README.md) |
+| 数字信道下语义流形的拓扑保持编码 | IEEE VTC2027-Fall，6 页 | [LaTeX](variational_topology/main.tex) · [PDF](variational_topology/build/main.pdf) | [碰撞下界、分块指派及连通询问](variational_topology/research/README.md) |
 
 [原稿和上轮短稿](research_history/2026-12-16/README.md) · [后两篇投稿稿件、源码包、版本变化及复现实验](SUBMISSION.md) · [MSA 实验](experiments/MSA与编码曲面/方法评估与推导.md)
 

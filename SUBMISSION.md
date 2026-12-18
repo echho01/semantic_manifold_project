@@ -1,13 +1,13 @@
-# 工作二与工作三 · 2026 年 12 月 16 日交付
+# 工作二与工作三 · 2026 年 12 月 18 日稿件
 
 | 论文 | 稿件 | 源码包 | 研究索引 |
 |---|---|---|---|
-| From Metric Similarity to Rate Penalties in Semantic Coding | [IEEE Communications Letters，5 页](output/pdf/02-Metric-Mismatch.pdf) | [可独立编译](output/pdf/02-Metric-Mismatch-source.zip) | [工作二](variational_curve/research/README.md) |
-| Preserving Received Topology over Finite Alphabets by Blockwise Index Selection | [IEEE VTC2027-Fall，6 页](output/pdf/03-Received-Topology.pdf) | [可独立编译](output/pdf/03-Received-Topology-source.zip) | [工作三](variational_topology/research/README.md) |
+| Variational Learning of Semantic Manifold Geometry for Reliable Communication | [IEEE Communications Letters，5 页](output/pdf/02-Metric-Mismatch.pdf) | [可独立编译](output/pdf/02-Metric-Mismatch-source.zip) | [工作二](variational_curve/research/README.md) |
+| Topology-Preserving Encoding of Semantic Manifolds over Digital Channels | [IEEE VTC2027-Fall，6 页](output/pdf/03-Received-Topology.pdf) | [可独立编译](output/pdf/03-Received-Topology-source.zip) | [工作三](variational_topology/research/README.md) |
 
-两稿使用已有署名、单位和项目资助信息。工作二按署名常规评审准备，摘要 89 词。[期刊投稿要求](https://www.comsoc.org/publications/journals/ieee-comml/policies-guidelines)允许选择常规或双匿名评审。5 页稿按规定收取 220 美元超页费。若改选双匿名，需要另做匿名化。[会议征稿说明](https://events.vtsociety.org/vtc2027-fall/call-for-papers/)允许终稿最多 7 页，6 页稿在录用后注册并提交终稿时需支付 100 美元超页费。未代为投稿，作者信息和资助号沿用来稿。源码包仅含本篇实际使用的文献、图、IEEEtran 样式和 LaTeX 文件。
+两稿使用已有署名、单位和项目资助信息。工作二按署名常规评审准备，摘要 97 词。[期刊投稿要求](https://www.comsoc.org/publications/journals/ieee-comml/policies-guidelines)允许选择常规或双匿名评审。5 页稿按规定收取 220 美元超页费。若改选双匿名，需要另做匿名化。[会议征稿说明](https://events.vtsociety.org/vtc2027-fall/call-for-papers/)允许终稿最多 7 页，6 页稿在录用后注册并提交终稿时需支付 100 美元超页费。未代为投稿，作者信息和资助号沿用来稿。源码包仅含本篇实际使用的文献、图、IEEEtran 样式和 LaTeX 文件。
 
-## 相对上一轮短稿的改动
+## 12 月 16 日版相对上一轮短稿的改动
 
 [原稿与短稿归档](research_history/2026-12-16/README.md)保留两次改写前的 PDF、TeX 和当时的图表。两篇主稿各含 3 幅矢量 PDF 图。当前实验与结论分工如下。
 

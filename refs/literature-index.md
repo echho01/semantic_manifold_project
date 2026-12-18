@@ -42,6 +42,10 @@
 
 ## 语义通信、率失真与任务
 
+- [A Rate-Distortion Framework for Characterizing Semantic Information](<semantic_rd/2021_ISIT_A_Rate_Distortion_Framework_for_Characterizing_Semantic_Information.pdf>) — 以不可见状态和可见观测的双重失真约束刻画语义信息。 BibTeX：`liu2021framework`。
+- [A Theory of Semantic Communication](<semantic_rd/2024_TMC_A_Theory_of_Semantic_Communication.pdf>) — 区分语言利用与语言设计，刻画语义编解码的失真–成本区域。 BibTeX：`shao2024theory`。
+- [Indirect Lossy Source Coding With Observed Source Reconstruction: Nonasymptotic Bounds and Second-Order Asymptotics](<semantic_rd/2025_TCOM_Indirect_Lossy_Source_Coding_With_Observed_Source_Reconstruction_Nonasymptotic_Bounds_and_Second_Order_Asymptotics.pdf>) — 研究同时重构观测源与隐源的非渐近界及二阶渐近结果。 BibTeX：`yang2025indirect`。
+- [Meaningful Goals: Toward a Semantic-Functional Rate Distortion Theory](<semantic_rd/2025_WCL_Meaningful_Goals_Toward_a_Semantic_Functional_Rate_Distortion_Theory.pdf>) — 以语义失真和任务失真的差异推导任务率失真函数的上界。 BibTeX：`wheeler2025meaningful`。
 - [An Indirect Rate-Distortion Characterization for Semantic Sources: General Model and the Case of Gaussian Observation](<semantic_rd/2022_TCOM_An_Indirect_Rate_Distortion_Characterization_for_Semantic_Sources_General_Model_and_the_Case_of_Gaussian_Observation.pdf>) — 为不可直接观察的语义状态与观测构建间接率失真模型。 BibTeX：`liu2022indirect`。
 - [Fundamental Limitation of Semantic Communications: Neural Estimation for Rate-Distortion](<semantic_rd/2023_JCIN_Fundamental_Limitation_of_Semantic_Communications_Neural_Estimation_for_Rate_Distortion.pdf>) — 研究语义源经离散无记忆信道传输的基本限制和神经估计。 BibTeX：`li2024fundamental`。
 - [The Role of Fidelity in Goal-Oriented Semantic Communication: A Rate Distortion Approach](<semantic_rd/2023_TCOM_The_Role_of_Fidelity_in_Goal_Oriented_Semantic_Communication_A_Rate_Distortion_Approach.pdf>) — 以率失真方法研究目标导向通信中的保真约束。 BibTeX：`Stavrou_2023`。

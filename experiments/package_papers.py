@@ -18,7 +18,7 @@ def package(paper,name,limit):
         assert 75<=words<=100,words
         print('Letter abstract:',words)
     figures=re.findall(r'\\includegraphics(?:\[.*?\])?\{(.*?)\}',src)
-    assert len(figures)==3 and all(f.endswith('.pdf') for f in figures)
+    assert len(figures)==4 and len(set(figures))==4 and all(f.endswith('.pdf') for f in figures)
     keys={k.strip() for group in re.findall(r'\\cite\{([^}]*)\}',src) for k in group.split(',')}
     bib=(p/'ref.bib').read_text(encoding='utf8')
     refs={}

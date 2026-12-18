@@ -23,17 +23,18 @@ def rates():
     save(f,ax[0],FIG/'defect_components.pdf')
 
 def links(primary):
-    f,ax=pair(['(a) AWGN','(b) Rayleigh fading'],'Round gain over Grid (%)' if primary else 'Full gain over Round (%)')
+    f,ax=pair(['(a) AWGN','(b) Rayleigh fading'],'Full gain over Grid (%)' if primary else 'Full gain over Direction (%)')
     snr=[0,5,10,15]
     for a,ch in zip(ax,['awgn','rayleigh']):
         a.axhline(0,color='black',lw=.7,ls=':')
         for tag,k,label in zip(tags,[2,3,0,1],['C/R','C/M','I/R','I/M']):
             rows=sel(read(MS/(tag+'_results.csv')),setting='val4',channel=ch)
-            arr=np.array([[[mean(rows,'D',arm=arm,db=db,seed=s) for db in snr] for s in (1115,1116,1117)] for arm in (('msa','geometry') if primary else ('full','msa'))])
+            arms = ('full', 'geometry' if primary else 'direction')
+            arr=np.array([[[mean(rows,'D',arm=arm,db=db,seed=s) for db in snr] for s in (1115,1116,1117)] for arm in arms])
             g=100*(1-arr[0]/arr[1])
             line(a,snr,100*(1-arr[0].mean(0)/arr[1].mean(0)),k,label,[g.min(0),g.max(0)])
         a.set(xlabel='SNR (dB)',xticks=snr,xlim=(-.8,15.8),yticks=[0,10,20,30,40] if primary else [-4,0,4,8])
-    save(f,ax[0],FIG/('msa_gain.pdf' if primary else 'link_gain.pdf'))
+    save(f,ax[0],FIG/('full_grid.pdf' if primary else 'full_direction.pdf'))
 
 if __name__=='__main__':
     rates()

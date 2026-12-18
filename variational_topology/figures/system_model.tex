@@ -1,0 +1,58 @@
+\documentclass[border=0pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext}
+\usepackage{newtxmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm,
+  box/.style={draw=black, line width=0.55pt, rounded corners=1pt,
+    minimum width=1.98cm, minimum height=0.90cm, align=center, inner sep=1pt,
+    font=\fontsize{6.4}{7.6}\selectfont},
+  arr/.style={-{Latex[length=1.35mm,width=0.95mm]}, line width=0.55pt},
+  lab/.style={font=\fontsize{6.3}{7.4}\selectfont, inner sep=1.2pt},
+  dot/.style={circle, fill=black, inner sep=0pt, minimum size=3.1pt},
+  ring/.style={circle, draw=black, line width=0.55pt, fill=white, inner sep=0pt, minimum size=5.4pt}
+]
+% top row: fixed interface, only the index vector varies
+\node[box] (A) at (0.99,0) {Source\\$z_1,\ldots,z_n$};
+\node[box] (B) at (3.21,0) {Select $j$\\$D(j)\le(1+\rho)D_0$};
+\node[box] (C) at (5.43,0) {Digital link\\$P(\hat j\mid j)$};
+\node[box] (D) at (7.65,0) {Reconstruct\\$u_{\hat j_1},\ldots,u_{\hat j_n}$};
+\draw[arr] (A) -- (B);
+\draw[arr] (B) -- (C);
+\draw[arr] (C) -- (D);
+% evaluation bracket
+\draw[line width=0.4pt] (0,-0.52) -- (0,-0.76) -- (8.64,-0.76) -- (8.64,-0.52);
+\node[fill=white, lab] at (4.32,-0.76) {Evaluate $T_1(A,R)$ on matched samples};
+
+% bottom: a collision changes connectivity at threshold tau = 0.3
+\node[lab] at (2.15,-1.28) {Source};
+\node[lab] at (6.35,-1.28) {Received};
+% source cloud: edges 1-2 and 3-4, gap 2-3 above threshold
+\node[dot] (s1) at (0.70,-1.78) {};
+\node[dot] (s2) at (1.55,-1.78) {};
+\node[dot] (s3) at (2.75,-1.78) {};
+\node[dot] (s4) at (3.60,-1.78) {};
+\node[lab] at (0.70,-1.99) {$1$};
+\node[lab] at (1.55,-1.99) {$2$};
+\node[lab] at (2.75,-1.99) {$3$};
+\node[lab] at (3.60,-1.99) {$4$};
+\draw[line width=0.7pt] (s1) -- (s2);
+\draw[line width=0.7pt] (s3) -- (s4);
+\draw[line width=0.45pt, dashed] (s2) -- (s3) node[midway,above=1pt,lab] {$>\tau$};
+% received cloud: 2 and 3 share one codeword, bridging the two groups
+\node[dot] (r1) at (5.45,-1.78) {};
+\node[ring] (r23) at (6.35,-1.78) {};
+\node[dot] (r23c) at (6.35,-1.78) {};
+\node[dot] (r4) at (7.25,-1.78) {};
+\node[lab] at (5.45,-1.99) {$1$};
+\node[lab] at (6.35,-2.07) {$2,3$};
+\node[lab] at (7.25,-1.99) {$4$};
+\draw[line width=0.7pt] (r1) -- (r23);
+\draw[line width=0.7pt] (r23) -- (r4);
+% collision arrow
+\draw[arr] (4.05,-1.78) -- (5.05,-1.78) node[midway,above=1pt,lab] {collide};
+\node[lab] at (4.32,-2.52) {solid: $d\le\tau=0.3$;\ \ dashed: $d>\tau$};
+\end{tikzpicture}
+\end{document}
