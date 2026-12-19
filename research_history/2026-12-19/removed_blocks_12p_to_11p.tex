@@ -1,0 +1,85 @@
+% Deleted blocks from the 12-page draft when cutting to the 11-page main line (2026-12-19).
+% Full 12-page source: research_history/2026-12-19/manifold_rd_12p_precut/main.tex
+% Full 16-page source: research_history/2026-12-19/manifold_rd_16p/main.tex
+% These blocks are NOT compiled; they are kept verbatim for reuse (e.g. as a companion note or extended version).
+
+% =====================================================================
+% 1. Removed from Section IV: separation at equal information, local curvature price, Table I rows
+% =====================================================================
+\begin{theorem}[Separation at equal information]\label{thm:gap}
+Suppose $\Sset\subset\{q:\varphi(q)=0\}$ for a function $\varphi$ that is $\kappa_\varphi$-strongly convex and $L$-Lipschitz on $\conv(\Sset)$ with respect to the Euclidean norm of the mixture plane. Then, for every source law on $\Sset$ and every $R\ge0$, in nats,
+\begin{equation}
+ D_{\rm obj}(R)\ \ge\ D_{\rm pred}(R)+\gamma\,D_{\rm pred}(R)^2,\quad
+ \gamma=\Big(\frac{\kappa_\varphi{q_{\min}}}{2L}\Big)^2 . \label{eq:gap}
+\end{equation}
+\end{theorem}
+\begin{IEEEproof}
+Take any feasible object encoder and write $m,v,d$ for $m_J,v_J,d_J$. The function $\varphi(q)-\kappa_\varphi\|q\|^2/2$ is convex, so $\varphi(m)\le\E[\varphi(Q)\mid J]-\kappa_\varphi v/2=-\kappa_\varphi v/2$, and Lipschitz continuity gives $\|b-m\|\ge\kappa_\varphi v/(2L)$ for $b\in\Sset$. Pinsker's inequality with $\|z\|_1^2\ge2\|z\|_2^2$ gives $\KL(m\Vert b)\ge\|m-b\|^2\ge\kappa_\varphi^2v^2/(4L^2)$, while $\ln t\le t-1$ and $m_i\ge{q_{\min}}$ give $d\le v/{q_{\min}}$. Substitution into \eqref{eq:centroid} and Jensen's inequality bound the object loss below by $\E d+\gamma(\E d)^2$. The free decoder $m_J$ is feasible for the predictive receiver at the same information, hence $\E d\ge D_{\rm pred}(R)$; as $x\mapsto x+\gamma x^2$ is increasing, taking the infimum over object encoders proves \eqref{eq:gap}.
+\end{IEEEproof}
+For distortion in bits the coefficient is multiplied by $\ln2$, and the inequality is strict whenever $D_{\rm pred}(R)>0$. Ellipsoidal level sets inside the simplex satisfy the assumptions, with $\kappa_\varphi$ the least eigenvalue of the quadratic form on the mixture plane. For discrete contexts the same proof with Cauchy--Schwarz gives the harmonic coefficient $(\E\gamma_C^{-1})^{-1}$.
+
+The constants in \eqref{eq:gap} are not sharp; the sharp local constant is geometric. On a $C^3$ submanifold $\Sset$ of the open simplex with Fisher inner product $\langle z,w\rangle_s=\sum_iz_iw_i/s_i$, let $\mathrm{I\!I}_{ab}=(\partial_a\partial_bq)^{\perp}$ be the mixture second fundamental form of a parametrization $q(\xi)$, the mixture counterpart of Efron's statistical curvature \cite{efron1975defining}. For a law supported in a Fisher ball of radius $\epsilon$ about $s\in\Sset$, with mean $m$ and covariance $\Sigma^{ab}$ in coordinates with metric $G_{ab}$ at $s$, expanding $m=q(\bar\xi)+\frac12\Sigma^{ab}\partial_a\partial_bq+O(\epsilon^3)$ and minimizing over $b=q(\bar\xi+\zeta)$ gives
+\begin{align}
+ \E\KL(Q\Vert m)&=\tfrac12G_{ab}\Sigma^{ab}+O(\epsilon^3),\nonumber\\
+ \min_{b\in\Sset}\KL(m\Vert b)&=\tfrac18\|\Sigma^{ab}\mathrm{I\!I}_{ab}\|_s^2+O(\epsilon^5). \label{eq:localprice}
+\end{align}
+For a curve ($r=1$) with mixture curvature $\kappa_m=\|\mathrm{I\!I}(e,e)\|_s$ along its Fisher-unit tangent $e$, the price of a law with distortion $d$ is $\tfrac12\kappa_m^2d^2+O(\epsilon^5)$; for an isotropic law it is $d^2\|\mathbf H_m\|_s^2/(2r^2)$ with $\mathbf H_m=G^{ab}\mathrm{I\!I}_{ab}$ the mixture mean curvature vector.
+
+
+% Table I rows removed:
+% Object output & $+\frac12\kappa_m^2D^2$ (distortion) & \eqref{eq:localprice}\\
+% Channel, $\kappa$ uses & $D\propto\snr^{-2\kappa/r}$ & Prop.~\ref{prop:link}\\
+
+% =====================================================================
+% 2. Removed Section V: Channel Limits (link converse, outage, high-SNR exponent, CRB)
+% =====================================================================
+\section{Channel Limits}\label{sec:channel}
+The transmitter maps a block of $n$ representations and the context to $\kappa n$ complex symbols with average power at most $P$. The receiver observes
+\begin{equation}
+ V_\ell=h_\ell x_\ell+w_\ell,\qquad w_\ell\sim\mathcal{CN}(0,N_0), \label{eq:channel}
+\end{equation}
+knows the gains $h_\ell$, and outputs $n$ actions. Let $\snr=P/N_0$. We consider the Gaussian channel ($h_\ell=1$), ergodic fading with capacity $C_{\rm erg}=\E\log_2(1+|h|^2\snr)$, and quasi-static fading with one gain per codeword; a multi-antenna or multicarrier link with channel knowledge at both ends reduces to parallel modes after a singular value decomposition \cite{tse2005fundamentals}. The channel is never part of a rate--distortion function. It enters through its capacity and through the distortion it induces at a given receiver.
+\begin{proposition}[Link converse]\label{prop:link}
+Consider the link \eqref{eq:channel} with $\kappa$ complex uses per observation. (i) Any scheme over the Gaussian or ergodic fading channel with mean distortion $D$ satisfies $R_\delta(D\mid C)\le\kappa C_{\rm ch}$, with $C_{\rm ch}=\log_2(1+\snr)$ or $C_{\rm erg}$, and every $D$ with $R_\delta(D\mid C)<\kappa C_{\rm ch}$ is achievable with long blocks. (ii) Under quasi-static fading the conditional mean distortion $D(h)$ of any scheme satisfies $R_\delta(D(h)\mid C)\le\kappa\log_2(1+|h|^2\snr)$. Hence, for Rayleigh fading,
+\begin{equation}
+ \Pr\{D(h)>D\}\ \ge\ 1-\exp\!\Big[-\frac{2^{R_\delta(D|C)/\kappa}-1}{\snr}\Big]. \label{eq:outage}
+\end{equation}
+(iii) Under the assumptions of Theorem~\ref{thm:rank}, the least distortion attainable over the Gaussian channel obeys, as $\snr\to\infty$,
+\begin{equation}
+ D^\star(\snr)=\frac{r}{4\pi e}\,e^{2h_F/r}\,(1+\snr)^{-2\kappa/r}\,(1+o(1)). \label{eq:opta}
+\end{equation}
+\end{proposition}
+\begin{IEEEproof}
+(i) is the data-processing converse with convexity of the RDF, and source--channel separation \cite{cover2006elements}. (ii) applies the same converse conditionally on the gain, and $|h|^2$ is exponential. (iii) equates \eqref{eq:rank} with $\kappa\ln(1+\snr)$ nats.
+\end{IEEEproof}
+A deep fade leaves the source RDF unchanged; it lowers the capacity, and the receiver falls back toward the zero-rate loss of Section~\ref{sec:budget}. The exponent $2\kappa/r$ in \eqref{eq:opta} is the number of real channel dimensions per task dimension, a distortion exponent in the sense of \cite{laneman2005source}. For the generalized cost of Theorem~\ref{thm:intrinsic} the same argument gives the exponent $2\kappa/m$ and constant $\frac{m}{2\pi e}e^{2h_g/m}$, and for knowledge-conditioned fidelity $2\kappa/\bar m$; a task improves the exponent by the factor $m/r$.
+
+At a fixed receiver the channel acts through the distortion it induces. For a transmitter $x=f(z)$ over $y=Hf(z)+n$, $n\sim\mathcal N(0,\Sigma_n)$, let $v=\exp_z^{-1}(\hat z)\in T_z\M$ be the error in normal coordinates, with conditional mean $b_H$ and covariance $\Sigma_H$, and let $G$ be the semantic metric at $z$. Below the injectivity radius, $\E[d_g(z,\hat z)^2\mid z,H]=b_H^\top G\,b_H+\tr(G\,\Sigma_H)$, and the observation carries Fisher information $G_{\rm obs}=J_f^\top H^\top\Sigma_n^{-1}HJ_f$ about $z$. An unbiased receiver satisfies $\Sigma_H\succeq G_{\rm obs}^{-1}$ to leading order \cite{smith2005covariance}, hence
+\begin{equation}
+ \E[d_g(z,\hat z)^2\mid z,H]\ \gtrsim\ \tr\big(G\,G_{\rm obs}^{-1}\big)=\sum_{i=1}^m\frac1{\lambda_i}, \label{eq:crb}
+\end{equation}
+with $\lambda_i$ the eigenvalues of $G^{-1}G_{\rm obs}$, the semantic signal-to-noise ratios. A fade that drives one of them to zero makes that direction locally unidentifiable; the distortion saturates while the source RDF does not change. If $g$ is induced by the embedding, ambient noise $N\sim\mathcal N(0,\sigma^2I_d)$ followed by nearest-point projection costs $\E d_g(U,\hat U)^2=m\sigma^2+O(\sigma^4)$ instead of $\E\|N\|^2=d\sigma^2$, because the differential of the projection is the tangent projector \cite{federer1959curvature}: only the $m$ tangential noise dimensions survive.
+
+
+% =====================================================================
+% 3. Removed Section VI: Finite-Alphabet Certificates (replaced by shorter "Evaluation Method")
+% =====================================================================
+\section{Finite-Alphabet Certificates}\label{sec:ba}
+Let $p_i$ be the source weights and $c_{ij}$ the costs for a fixed finite receiver alphabet. For a slope $\beta\ge0$, denote by $F(\beta)$ the minimum of $I_2(W)+\beta D(W)$. Given a positive trial mass $\varrho$, compute
+\begin{align}
+ Z_i&=\sum_j \varrho_j2^{-\beta c_{ij}},&
+ W_{ij}&=\varrho_j2^{-\beta c_{ij}}/Z_i,\nonumber\\
+ \bar W_j&=\sum_i p_iW_{ij},&
+ G_j&=\sum_i p_i2^{-\beta c_{ij}}/Z_i .
+\end{align}
+Set $U_\beta=I_2(W)+\beta D(W)$ and $L_\beta=-\sum_i p_i\log_2 Z_i-\log_2\max_j G_j$. Then $L_\beta\le F(\beta)\le U_\beta$: with $\alpha_i=-\log_2 Z_i-\log_2\max_j G_j$ the weights $p_i2^{\alpha_i-\beta c_{ij}}$ sum to at most one for each $j$, and the relative-entropy inequality applied conditionally and averaged gives $I_2+\beta D\ge\sum_i p_i\alpha_i$, while $W$ gives the upper value. Updating $\varrho\gets\bar W$ gives the Blahut iteration \cite{blahut1972computation}.
+
+At a target $D_0$, maximize the lower lines $L_\beta-\beta D_0$ over the computed slopes, and time-share feasible kernels at neighboring distortions for an upper bound. Conversely, at an information budget $R_0$ the lines give the distortion floor $\max_\beta(L_\beta-R_0)/\beta$. With common context, weight the supported values of each conditional problem at the same $\beta$ as in Lemma~\ref{lem:reductions}(i). This algorithm certifies the declared cost matrix. Certified slopes follow directly: if every point of two rate curves carries a gap at most $\varepsilon$, a slope read over $k$ halvings of the distortion is certified to within $2\varepsilon/k$ bit per halving.
+
+The certificate tolerates finite-source error. If two input laws $p,\tilde p$ on the same alphabet differ by total variation at most $\epsilon$, and the same $M\ge2$ reconstructions with costs in $[0,c_{\max}]$ are used, then for $0\le\epsilon\le1-1/M$ with $u_\epsilon=\epsilon c_{\max}$ and $v_\epsilon=h_2(\epsilon)+2\epsilon\log_2 M$,
+\begin{align}
+ R_{\tilde p}(D+u_\epsilon)-v_\epsilon&\le R_p(D)\le R_{\tilde p}(D-u_\epsilon)+v_\epsilon . \label{eq:sens}
+\end{align}
+Indeed the distortion changes by at most $u_\epsilon$, the output laws differ by at most $\epsilon$, and coupling them bounds the change of $I=H(A)-H(A\mid U)$ by $v_\epsilon$. For the empirical law of $n$ independent samples on $N$ states, $\E\epsilon\le\frac12\sqrt{(N-1)/n}$, which turns \eqref{eq:sens} into a plug-in bracket for the population RDF of the declared alphabets.
+
+

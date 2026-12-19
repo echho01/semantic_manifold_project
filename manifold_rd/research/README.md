@@ -16,7 +16,7 @@
 | 已有结果 | 实现 | 观测记录 |
 |---|---|---|
 | 24 点后验圆和两次实高斯信道使用 | [数值复现](toy_geometry_check.py) · [率失真求解器](manifold_rd.py) | [有限界](results/finite_rd_bounds.csv) · [零率](results/toy_zero_rate.csv) · [物理信道](results/gaussian_link.csv) |
-| 齐性流形的精确率失真、四种知识情形的增益、环面上任务/联合/广义三条曲线、模拟映射的信道诱导失真 | [三层率失真的数值核验](framework_checks.py) · [单元测试](tests/test_theory.py) | [全部数值](results/framework_checks.json) · [主稿图 3](../figures/framework.png) |
+| 齐性流形的精确率失真、四种知识情形的增益、环面上任务/联合/广义三条曲线、联合判据下知识增益随 $\eta$ 变号（表 `tab:joint`） | [三层率失真的数值核验](framework_checks.py) · [单元测试](tests/test_theory.py) | [全部数值](results/framework_checks.json) · [主稿图 3](../figures/framework.png) |
 | 损失预算枚举、720 态等信息间隙、任务秩渐近线、容量处失真下限、知识节省 | [结构结论的数值核验](theory_checks.py) · [单元测试](tests/test_theory.py) | [全部数值](results/theory_checks.json) · [主稿图 4](../figures/gap_highres.png) |
 | 两个骨干、8,192 个官方测试 ID、256 个锚点；无知识 / 共享粗类 / 共享细类三种条件 | [真实特征上的知识增益](knowledge_cifar100.py) · [单元测试](tests/test_knowledge.py) | [增益区间与嵌套界](results/knowledge_cifar100.json) · 主稿表 `tab:kreal` |
 | 两个骨干、$c=2,3,4$ 类任务的后验点云，$n=4096/8192$ | [真实后验上的秩律](rank_cifar100.py) | [斜率](results/rank_cifar100.json) · [8192 点](results/rank_cifar100_8192.json) · 主稿表 `tab:rank` |

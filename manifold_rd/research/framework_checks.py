@@ -11,6 +11,9 @@ and task-oriented semantic rate-distortion, and channel-induced semantic distort
                metric, or both; the gain R_0(D) - R_K(D) against I(U;K) - E ln w_K;
   task         a torus (theta, phi) whose task posterior depends on theta only; generalized,
                task-oriented and joint (KL + eta * distance^2) RDFs and their asymptotes;
+  knowledge_task  the same torus under a joint criterion delta_T + eta d_{g_K}^2 whose metric and
+               law are changed by shared knowledge K; the gain against
+               I(U;K) - 1/2 E ln det(g_{eta,0}^{-1} g_{eta,K});
   channel      a one-shot analog circle map over two real Gaussian uses: exact semantic
                distortion against the Fisher-information prediction.
 
@@ -252,6 +255,54 @@ def circle_gibbs(s):
     return d, np.log(2 * np.pi) - np.log(z) - s * d
 
 
+def knowledge_task(n=720, amplitude=0.2, etas=(0.003, 0.01, 0.03, 0.1, 0.3, 1.0),
+                   b=0.5, c=1.25, tilt=0.8, slopes=None):
+    """Joint knowledge--task fidelity on the torus: the task posterior depends on theta only.
+
+    Shared knowledge K = +-1 tilts the source law to p(1 + tilt K cos theta) and refines the
+    metric to g_K = w_K(theta)^2 dtheta^2 + dphi^2 with w_K = c (1 + b K cos theta). The cost is
+    delta_eta = KL + eta d_{g_K}^2, and the baseline uses the uniform law and the flat metric g_0.
+    The two values of K are mirror images and share one conditional curve. Returns the measured
+    gain R_0(D) - R_K(D) at small D and the prediction I(U;K) - 1/2 E ln det(g_{eta,0}^{-1} g_{eta,K})
+    of Theorem 2(ii) for the joint metric g_eta = 1/2 G_q + eta g_k.
+    """
+    theta = 2 * np.pi * np.arange(n) / n
+    q = circle(theta, amplitude)
+    p = np.full(n, 1 / n)
+    kl = posterior_kl_bits(q, q) * LN2                              # nats
+    gap = np.abs(theta[:, None] - theta)
+    flat = np.minimum(gap, 2 * np.pi - gap)
+    g, _ = fisher_speed_and_curvature(theta, amplitude)
+    tilted = (1 + tilt * np.cos(theta)) / n
+    mutual = float(np.log2(n) + (tilted * np.log2(tilted)).sum())
+    w = c * (1 + b * np.cos(theta))
+    arc = c * (theta + b * np.sin(theta))
+    length = 2 * np.pi * c
+    dk = np.abs(arc[:, None] - arc)
+    dk = np.minimum(dk, length - dk)
+    if slopes is None:
+        slopes = np.geomspace(3, 20000, 28)                         # bits per nat of distortion
+    rows = []
+    for eta in etas:
+        base, cond = [], []
+        for beta in slopes:
+            a0 = finite_ba(p, kl + eta * flat ** 2, beta, tol=1e-8, max_iter=8000)
+            ak = finite_ba(tilted, kl + eta * dk ** 2, beta, tol=1e-8, max_iter=8000)
+            d_phi, r_phi = circle_gibbs(beta * LN2 * eta)           # task-null coordinate
+            base.append((a0.distortion + eta * d_phi, a0.rate + r_phi / LN2))
+            cond.append((ak.distortion + eta * d_phi, ak.rate + r_phi / LN2))
+        base, cond = np.array(base), np.array(cond)
+        ratio = (0.5 * g + eta * w ** 2) / (0.5 * g + eta)
+        row = dict(eta=eta, mutual_information_bits=mutual,
+                   predicted_gain_bits=mutual - 0.5 * float((tilted * np.log2(ratio)).sum()),
+                   task_limit_bits=mutual,
+                   geometry_limit_bits=mutual - float((tilted * np.log2(w)).sum()))
+        for target in (0.01, 0.003, 0.001, 0.0003):
+            row[f"gain_at_{target}"] = rate_at(base, target) - rate_at(cond, target)
+        rows.append(row)
+    return rows
+
+
 def task(n=720, amplitude=0.2, eta=0.01):
     theta = 2 * np.pi * np.arange(n) / n
     q = circle(theta, amplitude)
@@ -363,7 +414,7 @@ def main():
     hom_rows, hom_curves = homogeneous()
     task_summary, task_rows, task_curves = task()
     record = dict(homogeneous=hom_rows, nonuniform_sphere=nonuniform(), variable_curvature=variable_curvature(), knowledge=knowledge(args.knowledge_grid), task_summary=task_summary,
-                  task=task_rows, task_curves=task_curves, channel=channel())
+                  task=task_rows, task_curves=task_curves, knowledge_task=knowledge_task(args.knowledge_grid), channel=channel())
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "framework_checks.json").write_text(json.dumps(record, indent=1))
     if args.figure:

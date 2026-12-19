@@ -89,6 +89,10 @@ $K$ finite, known to both terminals, selecting $(\mathcal M_k,g_k,\mu_k)$.
 3. Calibrated ordering: $\delta_T\le L_T^2d_{g_0}^2$ gives $R_T(D)\le R_0(D/L_T^2)$ for every $D$ (object receiver), and the difference is $\tfrac{m-r}2\ln(1/D)+O(1)$.
 4. Joint cost: $\max\{R_T(D),R_{g_k}(D/\eta)\}\le R_\eta(D)\le R_{g_k}(D/(L_T^2+\eta))$ for every $D$; for fixed $\eta$, $R_\eta(D)=h_{g_\eta}(p)-\tfrac m2\ln\frac{2\pi eD}m+o(1)$ with $h_{g_\eta}=h_{g_k}+\tfrac{m-r}2\ln\eta+\tfrac12\mathbb E\sum_{i\le r}\ln(\eta+\lambda_i/2)$.
 
+5. Knowledge under the joint criterion (Corollary, `cor:jointknowledge`): with $g_{\eta,k}=\tfrac12G_q+\eta g_k$ and $g_{\eta,0}=\tfrac12G_q+\eta g_0$, the gain tends to $\Gamma_{K,\eta}(D)\to I(U;K)-\tfrac12\mathbb E\ln\det(g_{\eta,0}^{-1}g_{\eta,K})$. If $K$ leaves the metric unchanged on the task-null directions of $G_q$, this is $I(U;K)$ as $\eta\downarrow0$ (only the law matters) and $I(U;K)-\tfrac12\mathbb E\ln\det(g_0^{-1}g_K)$ as $\eta\to\infty$ (the generalized value). Proof: $\delta_\eta$ is locally Riemannian with metric $g_{\eta,k}$, so the knowledge theorem applies; on the range of $G_q$ the form $\tfrac12G_q$ dominates as $\eta\downarrow0$ and on its null space $\eta g_k$ dominates.
+
+**数值核对（平环面，$q(\theta)$ 与 $\phi$ 无关，$m=2$，$r=1$，$K=\pm1$ 倾斜 $0.8K\cos\theta$ 并细化 $w_K=1.25(1+0.5K\cos\theta)$，$D=3\times10^{-4}$ nat）。** 预测 $=0.25515-\tfrac12\mathbb E\log_2[(g(\theta)/2+\eta w_K^2)/(g(\theta)/2+\eta)]$；实测在 $\eta=0.003,0.01,0.03,0.1,0.3,1$ 为 $0.22589,0.16945,0.06296,-0.08954,-0.19413,-0.24837$，与预测差 $\le10^{-4}$ bit；极限 $\eta\downarrow0$ 为 $0.25515$，$\eta\to\infty$ 为 $-0.27600$。
+
 **数值核对（平环面，后验只依赖 $\theta$，$m=2$，$r=1$，$\eta=0.01$，$L_T^2=0.1286$）。**
 
 | $D$（nat） | 任务 | 任务渐近线 | 联合 | 联合渐近线 | 校准广义 |

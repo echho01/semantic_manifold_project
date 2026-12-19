@@ -173,6 +173,16 @@ class Framework(unittest.TestCase):
         for row in rows.values():
             self.assertAlmostEqual(row["gain_at_0.03"], row["predicted_gain_bits"], delta=5e-3)
 
+    def test_joint_knowledge_task_gain(self):
+        from framework_checks import knowledge_task
+        rows = knowledge_task(n=180, etas=(0.01, 0.3), slopes=np.geomspace(3, 20000, 14))
+        for row in rows:
+            self.assertAlmostEqual(row["gain_at_0.003"], row["predicted_gain_bits"], delta=3e-3)
+        self.assertGreater(rows[0]["predicted_gain_bits"], 0)      # task-dominated criterion: knowledge helps
+        self.assertLess(rows[1]["predicted_gain_bits"], 0)         # geometry-dominated criterion: knowledge hurts
+        self.assertAlmostEqual(rows[0]["task_limit_bits"], 0.25515, delta=1e-4)
+        self.assertAlmostEqual(rows[0]["geometry_limit_bits"], -0.27600, delta=1e-3)
+
     def test_bias_variance_identity_on_sphere(self):
         rng = np.random.default_rng(2)
         z = np.array([0.0, 0.0, 1.0])

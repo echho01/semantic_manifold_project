@@ -4,12 +4,12 @@ project:
   short_name: "manifold_rd"
   root: "."
 target_venue:
-  name: "IEEE Transactions on Communications"
+  name: "IEEE Internet of Things Journal (preferred) or IEEE Transactions on Communications"
   mode: "IEEE Transactions"
 stage:
   current: "single-file manuscript and measured experiments"
   gate: "full evaluation pending"
-  updated_at: "2026-11-16"
+  updated_at: "2026-12-19"
 artifacts:
   manuscript: "../main.tex"
   bibliography: "../ref.bib"

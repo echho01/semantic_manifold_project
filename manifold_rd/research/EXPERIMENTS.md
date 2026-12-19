@@ -151,3 +151,32 @@ python rank_cifar100.py --data data/semasia --source 8192 --partitions 2 --devic
 - 在最高 β 下，task_chord 和 graph_geodesic 的测试准确率（0.72–0.73）高于 posterior-KL（0.70–0.71）。主稿只报告任务失真（KL）。
 - CIFAR-100 换了类划分以后，r=2 的斜率从旧表的 0.94–0.96 降到 0.87–0.91。
 - 参与秩只在 32 个近邻估计的 8 维切空间上计算。
+
+
+## 2026-12-19 主线聚焦与联合知识–任务实验
+
+主稿按“几何结构、共享知识、任务需求如何共同决定最低码率”这条主线压缩到 11 页，做法是删去偏离主线的理论与实验，而不是只缩句子：
+
+- 删除原第 V 节“Channel Limits”（链路逆定理、中断概率、高 SNR 失真指数 $2\kappa/r$、CRB 与投影失真段落）及表 I 中对应的信道行；信道不属于信源率失真函数，引言保留一句区分。正文不再引用 `tse2005fundamentals`、`laneman2005source`、`smith2005covariance`、`federer1959curvature`。
+- 删除原第 IV 节的等信息量分离定理（Thm 5，$\gamma$ 界）、其证明、混合曲率局部常数（`eq:localprice`）及其表 I 行；保留五项损失预算、预测/对象两种接收端定义、质心命题与凸性刻画（`prop:convex`）。相应删去 `efron1975defining` 的引用。
+- 原第 VI 节“Finite-Alphabet Certificates”压缩为“Evaluation Method”一节：保留对偶证书 $L_\beta\le F(\beta)\le U_\beta$、斜率证书 $2\varepsilon/k$ 与目标失真处的上下界，删去权重敏感性区间 `eq:sens`。
+- 原第 16 页稿的系统框图、reach 上界、信道/模拟映射、有限包长解释、toy_posterior 图、gap 图与表、有限码本表等更早已删。
+- 摘要、贡献列表、关键词与结论同步删去信道指数。
+
+新增合成实验 `knowledge_task`（`framework_checks.py`，主稿 VII-D 与表 `tab:joint`）：平环面 $(\theta,\phi)$，任务后验 $q(\theta)$ 不依赖 $\phi$（$m=2$，$r=1$），$K=\pm1$ 把律倾斜为 $(1+0.8K\cos\theta)/2\pi$ 并把度量细化为 $g_K=w_K^2d\theta^2+d\phi^2$，$w_K=1.25(1+0.5K\cos\theta)$；联合代价 $\delta_\eta=\delta_T+\eta d_{g_K}^2$。预测（nats→bit）为 $0.25515-\tfrac12\mathbb E\log_2[(g(\theta)/2+\eta w_K^2)/(g(\theta)/2+\eta)]$，其中 $g(\theta)$ 为 $q$ 的 Fisher 速度平方。720 态网格上 BA 求解，基线（均匀律、平度量）与知识条件共用同一 $\theta$ 条件率失真曲线（对称性），$\phi$ 用圆上的精确解，公共斜率 $\beta$，28 个斜率点，$D=3\times10^{-4}$ nat 取值。
+
+| $\eta$ | 0 | 0.003 | 0.01 | 0.03 | 0.1 | 0.3 | 1 | $\infty$ |
+|---|---|---|---|---|---|---|---|---|
+| 实测 | 0.25515 | 0.22589 | 0.16945 | 0.06296 | −0.08954 | −0.19413 | −0.24837 | −0.27600 |
+| 预测 | 0.25515 | 0.22592 | 0.16952 | 0.06304 | −0.08951 | −0.19412 | −0.24841 | −0.27600 |
+
+误差 ≤ $10^{-4}$ bit；增益在 $\eta=0.03$ 与 $0.1$ 之间变号：同一知识（携带 0.255 bit）在任务主导时省码率，在几何保真主导时反而增码率。极限 $\eta\downarrow0$ 为 $I(U;K)$，$\eta\to\infty$ 为表 `tab:knowledge` 的“finer”行 $-0.27600$。
+
+复现（约 30 s，需要 `results/framework_checks.json` 中其余键不变时可加 `--knowledge-grid` 单独重算）：
+
+~~~sh
+.venv/bin/python framework_checks.py --output results --figure ../figures/framework.png
+.venv/bin/python -m unittest tests.test_theory
+~~~
+
+主稿表号与行：`tab:joint`；单元测试 `Framework.test_joint_knowledge_task_gain`。

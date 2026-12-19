@@ -1,0 +1,758 @@
+\documentclass[letterpaper,journal]{IEEEtran}
+\usepackage{amsmath,amsfonts,amssymb,bm,amsthm}
+\usepackage{algorithm,algorithmic}
+\usepackage{array,multirow,booktabs,tabularx}
+\usepackage{graphicx,cite,enumitem,tikz,placeins,float}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,backgrounds}
+\usepackage[normalem]{ulem}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+\usepackage{orcidlink}
+\allowdisplaybreaks[4]
+
+
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\newtheorem{remark}{Remark}
+\newcommand{\E}{\mathbb E}
+\newcommand{\M}{\mathcal M}
+\newcommand{\Sset}{\mathcal S}
+\newcommand{\KL}{D_{\mathrm{KL}}}
+\newcommand{\KLb}{D_{\mathrm{KL},2}}
+\newcommand{\snr}{\mathsf{SNR}}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\conv}{conv}
+\DeclareMathOperator{\dist}{dist}
+\DeclareMathOperator{\rank}{rank}
+\title{Rate--Distortion Theory for Semantic Communication on Riemannian Manifolds}
+\author{} % Insert the confirmed author list and affiliations before submission.
+\begin{document}
+\maketitle
+\begin{abstract}
+Semantic communication requires a fidelity criterion on meanings and a characterization of the minimum rate that this criterion entails. We model a semantic representation as a source on a low-dimensional manifold whose Riemannian metric defines semantic distortion, and derive its rate--distortion function in three settings. Under a generalized metric the rate is $h_g(p)-\frac m2\ln(2\pi eD/m)+\overline{\mathrm{Scal}}\,D/(6m)$: intrinsic dimension $m$ sets the growth, source density and semantic volume set the level, and scalar curvature gives the first finite-distortion correction, with brackets valid at every distortion. Shared knowledge can change the source law, the metric or the support. Its gain tends to $I(U;K)-\frac12\E\ln\det(g_0^{-1}g_K)$, so knowledge that refines semantic resolution can increase the required rate. A task replaces the dimension $m$ by the rank $r$ of the Fisher--Rao pullback of its posterior. Requiring the receiver to return a realizable manifold object rather than an unconstrained distribution costs an additional distortion, which vanishes if and only if the realizable posterior set is convex and locally equals half the squared mixture curvature times the squared distortion. Over a Gaussian channel with $\kappa$ uses per observation, the distortion decays as $\mathsf{SNR}^{-2\kappa/r}$. Exact quadrature reproduces the curvature coefficients $1/6$ and $1/3$ on spheres and verifies four knowledge-gain regimes to five digits. On certified posterior clouds of up to 20,000 held-out ImageNet images, the measured rate grows by 0.50, 0.99--1.00 and 1.44--1.47 bits per halving of distortion for task ranks $r=1,2,3$, matching the predicted $0.5,1.0,1.5$. On frozen CIFAR-100 representations a shared superclass saves 2.1--3.1 bits at rates of 4--6 bits, and on both datasets the task loss of a receiver holding a mismatched context grows linearly with the context-error probability. At every matched information budget, coding under the posterior KL criterion with a predictive alphabet attains the lowest held-out task distortion.
+\end{abstract}
+\begin{IEEEkeywords}
+Semantic communication, rate--distortion theory, Riemannian geometry, information geometry, side information, information bottleneck, joint source--channel coding.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{S}{emantic} communication conveys the meaning relevant to a receiver's task rather than reconstructing every bit of the source \cite{gunduz2023beyond}. Three fundamental questions precede any transceiver design: How many bits does a prescribed semantic fidelity require? How much rate do shared knowledge and task specialization save? And how do these requirements translate into physical channel resources? Pretrained representations suggest a geometric route to the answers: features concentrate near a low-dimensional manifold, nearby features carry similar meaning, and geodesic distance along the manifold tracks semantic change more faithfully than Euclidean distance in the ambient space.
+
+Making this route rigorous requires three distinctions. First, a semantic distortion must compare \emph{two semantic states}. The orthogonal distance from a received vector to the manifold vanishes for every confusion between two valid meanings and cannot serve as a semantic distortion. Second, the physical channel does not belong inside the source rate--distortion function: a deep fade lowers capacity and raises the distortion of a given receiver, whereas the rate required for a target fidelity remains an intrinsic property of the source and task. Third, shared knowledge is not a single mechanism: it can inform about the source, reshape the metric or restrict the support, and only the first always lowers the rate.
+
+The manifold model contributes an explanatory characterization of the rate. Once the source and distortion are fixed, Shannon's rate--distortion function is unique, so an analysis on the manifold cannot yield a lower rate than an analysis in the ambient space $\mathbb R^d$. What it yields is a description of that rate in geometric quantities that ambient analysis obscures: while a full-rank model in $\mathbb R^d$ charges $d/2$ bits per halving of distortion and a linear subspace model charges the dimension of the span, a manifold source pays for its intrinsic dimension $m$ and a task pays for its Fisher rank $r$. Every claim of this paper is of this kind: quantitative laws for the rate, the value of knowledge and the saving of a task, each checked against exact or dual-certified computation.
+
+\subsection{Related Work}
+\emph{Semantic and goal-oriented rate--distortion.} Indirect source coding places the fidelity criterion on a target variable observed through the source \cite{dobrushin1962information,wolf1970transmission,witsenhausen1980indirect}, a view developed for semantic sources in \cite{liu2022indirect}. Goal-oriented formulations add fidelity constraints on the observation \cite{Stavrou_2023}, side information \cite{Guo_2026}, task-specific distortions \cite{Chai_2025} and posterior design under computational limits \cite{akyol2026semanticratedistortionposterior}. Synonymous-mapping theories modify the entropy and rate--distortion functionals themselves \cite{niu2024mathematical,zhao2025semanticrd}. Under logarithmic loss the reproduction is a distribution \cite{courtade2014multiterminal,yadav2026loglikelihoodlosssemanticcompression}, reducing the problem to the information bottleneck \cite{tishby1999information,harremoes2007information,armstrong2026sourcesidesufficiencyinformationbottleneck}, which also underlies learned task-oriented transceivers \cite{shao2022taskoriented,xie2021deepsc,bourtsoulatze2019deep,gunduz2023beyond}. Numerical tools include extended Blahut--Arimoto iterations \cite{Han_2025} and neural sandwich bounds \cite{li2024fundamental,yang_sandwich}. However, these works specify the criterion on an abstract task variable without expressing the rate through the geometry of a learned representation, treat knowledge as side information only, and fix one reproduction alphabet.
+
+\emph{Geometry of learned representations.} Pulling a distributional divergence back through a decoder or task head induces a Riemannian metric on a latent space \cite{arvanitidis2021latentspaceodditycurvature,arvanitidis2022pullinginformationgeometry}, and softmax heads induce a dually flat structure used for probing \cite{park2026informationgeometrysoftmaxprobing}. Data-driven metrics and intrinsic dimension can be estimated from denoisers \cite{bamberger2026metric,pmlr-v235-stanczuk24a}, Fisher geometry has been used to characterize language-model latents and geometric information bottlenecks \cite{mabrok2026latent,wang2026geoibgeometryawareinformationbottleneck}, and standardized collections of frozen representations are now public \cite{pandolfo2026semasialargescaledatasetsemantically}. This literature supplies metrics, curvatures and dimensions, but does not convert them into rate.
+
+\emph{Rate--distortion on singular and curved sources.} High-resolution theory covers locally quadratic distortions \cite{linder1999high}, sources supported on rectifiable sets \cite{koliander2016entropy}, general metric spaces \cite{riegler2023lossy} and quantization on Riemannian manifolds \cite{iacobelli2016quantization}. Bregman clustering identifies the conditional mean as the optimal unconstrained representative \cite{JMLR:v6:banerjee05b}, and Bregman divergences restricted to curved parameter sets have been studied recently \cite{nielsen2026curvedrepresentationalbregmandivergences}. To our knowledge, prior work contains neither a scalar-curvature correction for the Shannon test-channel optimum, nor a decomposition of the value of knowledge into source and metric parts, nor a relation between a curved reproduction set and an information budget.
+
+\subsection{Contributions}
+We model semantics on a manifold, define semantic distortion through a Riemannian metric, and derive the rate--distortion function for generalized, knowledge-conditioned and task-oriented fidelity:
+\begin{itemize}
+\item \emph{Model and distortion.} A semantic metric with generalized, knowledge, task and joint instances, calibration inequalities that make their rates comparable, and an exact Riemannian bias--variance form of channel-induced distortion (Sections~\ref{sec:model} and \ref{sec:distortion}).
+\item \emph{Generalized rate--distortion.} Non-asymptotic brackets at every distortion, the high-resolution law \eqref{eq:highres}, its scalar-curvature term \eqref{eq:curv}, and exactness on homogeneous spaces (Theorem~\ref{thm:intrinsic}).
+\item \emph{Knowledge.} The conditional function across multi-dimensional strata, the gain decomposition \eqref{eq:gain}, conditions under which knowledge cannot hurt, and the rate overhead of mismatched knowledge (Theorem~\ref{thm:knowledge}).
+\item \emph{Task.} A task-rank law for object and predictive receivers, the calibrated saving $\frac{m-r}2\ln(1/D)$, and a joint criterion that charges task-null directions only below a fidelity weight (Theorem~\ref{thm:rank}, Proposition~\ref{prop:joint}).
+\item \emph{Receiver alphabet.} An exact five-term loss budget (Theorem~\ref{thm:budget}) and the price of returning a realizable object: absent if and only if the posterior set is convex, bounded below under encoder reoptimization and above through the reach, with local constant given by the mixture curvature (Section~\ref{sec:gap}).
+\item \emph{Channel limits and evidence.} A converse with ergodic and outage forms, the exponent $2\kappa/r$, an analog allocation opposite to water-filling (Section~\ref{sec:channel}), dual certificates for declared finite alphabets (Section~\ref{sec:ba}), and exact and measured checks on curved manifolds and frozen image representations (Section~\ref{sec:results}).
+\end{itemize}
+
+\emph{Notation.} $I_2,H_2,h_2$ use logarithms to base two and $I,H$ natural logarithms. $\KL$ is in nats and $\KLb=\KL/\ln2$. $\Delta$ is the probability simplex on the task alphabet $\mathcal Y$, and its affine hull with the Euclidean norm $\|\cdot\|$ is the mixture plane. $[x]_+=\max\{x,0\}$. For symmetric forms, $g\preceq g'$ means that $g'-g$ is positive semidefinite, and $\det(g^{-1}g')$ is the determinant of $g'$ in a $g$-orthonormal frame.
+
+\begin{figure*}[t]\centering
+\begin{tikzpicture}[font=\footnotesize,>={Stealth[length=1.7mm]},
+ box/.style={draw,rounded corners=1pt,minimum height=7mm,inner sep=3pt,align=center},node distance=7mm]
+\node (x) {$X$};
+\node[box,right=5mm of x] (e0) {reference\\$E_0$};
+\node[box,right=9mm of e0] (enc) {semantic\\encoder};
+\node[box,right=9mm of enc] (map) {index or\\analog map};
+\node[box,right=9mm of map] (ch) {channel\\$hx+w$};
+\node[box,right=9mm of ch] (dec) {receiver};
+\node[right=9mm of dec,align=left] (a) {$A\in\mathcal A_C$:\\object $\hat U\in\M_C$\\or $b\in\Delta$};
+\node[below=5mm of x] (y) {$Y_t$};
+\node[box,above=6mm of map,minimum width=106mm] (ctx) {shared: parametric knowledge $\theta$ (reference model, head, anchors) and context $C=(K,t)$};
+\draw[->] (x)--(e0);
+\draw[->] (e0)--node[above]{$U$}(enc);
+\draw[->] (enc)--node[above]{$J$}(map);
+\draw[->] (map)--node[above]{$x^{\kappa}$}(ch);
+\draw[->] (ch)--node[above]{$V$}(dec);
+\draw[->] (dec)--(a);
+\draw[dashed] (y)--(x);
+\draw[dashed,->] (e0.north |- ctx.south)--(e0.north);
+\draw[dashed,->] (enc.north |- ctx.south)--(enc.north);
+\draw[dashed,->] (dec.north |- ctx.south)--(dec.north);
+\node[below=3mm of enc,align=center,font=\scriptsize] (l1) {compression\\$I(Y_t;U\mid J,C)$};
+\node[below=3mm of e0,align=center,font=\scriptsize] (l0) {representation\\$I(Y_t;X\mid U,C)$};
+\node[below=3mm of ch,align=center,font=\scriptsize] (l2) {channel\\$I(Y_t;J\mid V,C)$};
+\node[below=3mm of dec,align=center,font=\scriptsize] (l3) {decoder\\$\E\KL(m_V\Vert B)$};
+\end{tikzpicture}
+\caption{System model. A frozen reference encoder maps the observation to a representation on the task manifold. The semantic encoder produces a message that crosses a fading link with $\kappa$ uses per observation. The receiver returns an admissible action. The terms below the blocks are the four reducible parts of the log loss in Theorem~\ref{thm:budget}.}
+\label{fig:system}\end{figure*}
+
+\section{Semantic Manifold Model}\label{sec:model}
+\subsection{Source, Shared Knowledge and Task}
+Fig.~\ref{fig:system} shows the model. A sensor produces an observation $X$. A receiver acts on a task variable $Y_t$ with finite alphabet $\mathcal Y$, such as a class label, that is never observed. Both terminals hold a \emph{knowledge base} $\mathcal K=(\theta,K)$ with two parts of different nature.
+\begin{itemize}
+\item The \emph{parametric knowledge} $\theta$ is fixed before transmission and is the same for every observation: the weights of the reference model $E_0$, which may be a pretrained vision backbone or a language or multimodal foundation model, together with the prediction head and the anchor dictionary. What such a model has absorbed in training, for example the regularities of a language, is knowledge in this sense.
+\item The \emph{situational knowledge} $K$ is a random variable, jointly distributed with $X$, whose current value both terminals know: a scene or topic category, a retrieved entry, the preceding dialogue.
+\end{itemize}
+The context $C=(K,t)$ collects the situational knowledge and the task index $t$. A sample label is not part of the context. The reference encoder gives the semantic representation
+\begin{equation}
+ U=E_0(X,C)\in\M_c\subset\mathbb R^d ,\qquad U\mid\{C=c\}\sim\mu_c ,
+\end{equation}
+and the tuples $(X,Y_t,C)$ are independent and identically distributed over time. The task posterior of a representation is
+\begin{equation}
+ Q=q(U,C),\quad q(u,c)=P(Y_t=\cdot\mid U=u,C=c)\in\Delta ,
+\end{equation}
+and $\Sset_c=q(\M_c,c)$ is the set of \emph{realizable posteriors}.
+
+\emph{Assumption 1 (semantic manifold).} For each context $c$, $\M_c$ is a compact connected smooth embedded submanifold of dimension $m_c\ll d$ without boundary, and $\mu_c$ has a continuous positive density $p_c$ with respect to the volume of a Riemannian metric $g_c$ on $\M_c$.
+
+Assumption~1 models a learned representation. The theory has two tracks. Under Assumption~1 the rate is obtained in closed form. For any declared finite alphabet, Section~\ref{sec:ba} certifies the rate without it.
+
+Knowledge enters the model in three distinct ways, which the theory keeps apart because their rate effects differ. It can change the \emph{law} $\mu_c$ (a prior over what will be said), the \emph{metric} $g_c$ (which differences matter), and the \emph{support} $\M_c$ (which states are possible). The two parts of $\mathcal K$ use these ways differently. The parametric knowledge is deterministic, so it carries no information about a particular observation, $I(U;\theta)=0$. It acts by \emph{defining} the triple: $\M_c$ is the image of the data under $E_0$, $\mu_c$ is the law of that image, and the head supplies the posterior $q$ whose Fisher pullback is the task metric. All statements below are for one fixed $\theta$, which is therefore suppressed in the notation. Two values of $\theta$ give two sources, and their rates can be compared only under a criterion defined outside both, such as the loss on the label. The situational knowledge varies between uses, so in addition to selecting $(\M_k,g_k,\mu_k)$ it acts as common side information, and it is the variable $K$ of Theorem~\ref{thm:knowledge}.
+
+\subsection{Link}
+The transmitter maps a block of $n$ representations and the context to $\kappa n$ complex symbols with average power at most $P$. The receiver observes
+\begin{equation}
+ V_\ell=h_\ell x_\ell+w_\ell,\qquad w_\ell\sim\mathcal{CN}(0,N_0), \label{eq:channel}
+\end{equation}
+knows the gains $h_\ell$, and outputs $n$ actions. Let $\snr=P/N_0$. We consider the Gaussian channel ($h_\ell=1$), ergodic fading with capacity $C_{\rm erg}=\E\log_2(1+|h|^2\snr)$, and quasi-static fading with one gain per codeword. A multi-antenna or multicarrier link with channel knowledge at both ends reduces to parallel modes $h_1,\dots,h_k$ after a singular value decomposition \cite{tse2005fundamentals}. The index codec used in the experiments draws a message $J$ from a finite test channel, sends a fixed-width binary index and looks up an anchor. The channel is never part of a rate--distortion function. It enters through its capacity and through the distortion it induces at a given receiver.
+
+\section{Semantic Distortion}\label{sec:distortion}
+\subsection{Semantic Metric}
+A semantic distortion compares the transmitted state with the returned one. We call a Riemannian metric $g$ on $\M$ a \emph{semantic metric} and $d_g(u,\hat u)^2$, the squared length of the shortest path inside $\M$, the semantic distortion it induces. More generally a cost $\delta$ on $\M\times\M$ is \emph{locally Riemannian with semantic metric $g$} if, for constants $c_0,c_1,\epsilon_0>0$ with $c_0\epsilon_0\le\frac12$,
+\begin{equation}
+ |\delta(u,a)-d_g(u,a)^2|\le c_0\,d_g(u,a)^3\quad\text{if }d_g(u,a)\le\epsilon_0, \label{eq:locR}
+\end{equation}
+and $\delta(u,a)\ge c_1$ otherwise. The condition on $c_0\epsilon_0$ gives $\delta\ge\frac12d_g^2$ inside the radius, so the cost vanishes only on the diagonal. Two quantities are excluded. The ambient distance $\|u-\hat u\|$ assigns the same cost to equal displacements with different task consequences. The distance from a received point to the manifold is zero for every pair of states on $\M$, so it cannot score a confusion between two valid meanings. It measures only the normal part of a perturbation, which a projection removes (Proposition~\ref{prop:channel}).
+
+\subsection{Generalized, Knowledge and Task Distortions}
+\emph{Generalized distortion.} A reference metric $g_0$ that keeps all $m$ degrees of freedom, for example the metric induced by the embedding or the pullback of a perceptual or decoder metric \cite{arvanitidis2021latentspaceodditycurvature}, with $\delta_0=d_{g_0}^2$.
+
+\emph{Knowledge distortion.} Knowledge $k$ supplies its own metric $g_k$ and $\delta_k=d_{g_k}^2$. We compare it with the reference through constants $a_kg_0\preceq g_k\preceq b_kg_0$.
+
+\emph{Task distortion.} For task $t$ the cost is the excess log loss
+\begin{equation}
+ \delta_T(u,\hat u)=\KL\big(q(u,c)\,\Vert\,q(\hat u,c)\big).
+\end{equation}
+If the entries of $q$ are positive and twice differentiable in a chart,
+\begin{align}
+ \KL(q(u)\Vert q(u+v))&=\tfrac12 v^\top G_q(u)v+o(\|v\|^2),\label{eq:fisher}\\
+ G_q(u)&=J_q(u)^\top\diag(1/q_i(u))J_q(u),\nonumber
+\end{align}
+the pullback of the Fisher--Rao metric through the task head \cite{arvanitidis2022pullinginformationgeometry,amari2000methods}. Its null space contains the directions that the task cannot see to first order, and its rank $r\le\min\{m,|\mathcal Y|-1\}$ is the \emph{task rank}. When $r<m$ the form $\frac12G_q$ is not a metric on $\M$. It is a metric on the quotient $\Sset=q(\M)$ when the rank is constant. The task cost is directed and is not a squared geodesic distance globally.
+
+\emph{Joint distortion.} A weight $\eta>0$ on a knowledge metric restores full rank,
+\begin{equation}
+ \delta_\eta=\delta_T+\eta\,d_{g_k}^2,\qquad g_\eta=\tfrac12G_q+\eta\,g_k , \label{eq:joint}
+\end{equation}
+and $\delta_\eta$ is locally Riemannian with semantic metric $g_\eta$.
+
+\emph{Admissible outputs.} The task cost admits two receivers. The \emph{object receiver} returns a representation $\hat u\in\M$, equivalently a realizable posterior $b\in\Sset$. The \emph{predictive receiver} returns any $b\in\Delta$ and pays $\KL(q(u,c)\Vert b)$. With the true posterior, $\KLb(Q\Vert b)$ is the excess expected log loss of predicting $b$ from $U$. A calibrated classifier head supplies $q$ in the experiments.
+\begin{lemma}[Calibration]\label{lem:calib}
+(i) If $a\,g\preceq g'\preceq b\,g$ on $\M$ then $a\,d_g^2\le d_{g'}^2\le b\,d_g^2$. (ii) If $q$ is Lipschitz from $(\M,d_g)$ to the mixture plane with constant $\ell_q$ and every posterior coordinate is at least $q_{\min}>0$, then $\delta_T\le L_T^2\,d_g^2$ with $L_T^2\le\ell_q^2/q_{\min}$.
+\end{lemma}
+\begin{IEEEproof}
+(i) The inequalities hold for the length of every curve. (ii) $\KL(q\Vert q')\le\sum_i(q_i-q_i')^2/q_i'\le\|q-q'\|^2/q_{\min}$ by $\ln t\le t-1$.
+\end{IEEEproof}
+Calibration is what makes rates under different distortions comparable. Without it, statements such as ``the task rate is below the generalized rate at the same $D$'' compare quantities in different units.
+
+\subsection{Distortion Caused by the Channel}
+Let a transmitter send $x=f(z)$ for a state with chart coordinate $z$ over the real-valued model $y=Hf(z)+n$, $n\sim\mathcal N(0,\Sigma_n)$, and let a receiver return $\hat z=\psi(y,H)\in\M$. Write $v=\exp_z^{-1}(\hat z)\in T_z\M$ for the error in normal coordinates, with conditional mean $b_H$ and covariance $\Sigma_H$, and let $G$ be the matrix of the semantic metric at $z$.
+\begin{proposition}[Channel-induced distortion]\label{prop:channel}
+(i) If $d_g(z,\hat z)$ is below the injectivity radius almost surely, then
+\begin{equation}
+ \E[d_g(z,\hat z)^2\mid z,H]=b_H^\top G\,b_H+\tr(G\,\Sigma_H). \label{eq:biasvar}
+\end{equation}
+(ii) The observation carries the Fisher information $G_{\rm obs}(z\mid H)=J_f^\top H^\top\Sigma_n^{-1}HJ_f$ about $z$. For a receiver that is unbiased in a neighborhood of $z$, $\Sigma_H\succeq G_{\rm obs}^{-1}$ to leading order, hence
+\begin{equation}
+ \E[d_g(z,\hat z)^2\mid z,H]\ \gtrsim\ \tr\big(G\,G_{\rm obs}^{-1}\big)=\sum_{i=1}^m\frac1{\lambda_i}, \label{eq:crb}
+\end{equation}
+with $\lambda_i$ the eigenvalues of $G^{-1}G_{\rm obs}$. (iii) If $g$ is induced by the embedding, the received point is $U+N$ with $N\sim\mathcal N(0,\sigma^2I_d)$ and the receiver returns the nearest point of $\M$, then $\E d_g(U,\hat U)^2=m\sigma^2+O(\sigma^4)$, while $\E\|N\|^2=d\sigma^2$.
+\end{proposition}
+\begin{IEEEproof}
+(i) Inside the injectivity radius $d_g(z,\exp_zv)^2=v^\top Gv$ exactly, and the right side is $\E[v^\top Gv]$. (ii) is the Cram\'er--Rao inequality in normal coordinates, whose curvature corrections are of higher order \cite{smith2005covariance}. (iii) Inside the reach the differential of the nearest-point map at a point of $\M$ is the orthogonal projector onto the tangent space \cite{federer1959curvature}, so the error is the tangential noise to first order and the remainder is controlled by the second fundamental form. Excursions beyond the reach have exponentially small probability and bounded cost.
+\end{IEEEproof}
+Equation \eqref{eq:biasvar} separates a systematic displacement from a random one and weights both by the semantic metric. The eigenvalues $\lambda_i$ are semantic signal-to-noise ratios. A fade that drives some $\lambda_i$ to zero makes that direction locally unidentifiable. An unbiased estimate no longer exists, and a Bayesian receiver falls back on the prior along that direction, so the distortion saturates at a finite value. The rate--distortion function of the source does not change. Part (iii) is the valid content of the picture in which noise pushes a point off the manifold and a projection pulls it back: only the $m$ tangential noise dimensions survive.
+
+\section{Semantic Rate--Distortion Functions}\label{sec:rdf}
+\subsection{Definition and Reductions}
+For additive expected distortion, an action set $\mathcal A_c$ and context known at both ends, the conditional rate--distortion function (RDF) in bits per observation is
+\begin{equation}
+ R_\delta(D\mid C)=\inf_{\E\delta_C(U,A)\le D} I_2(U;A\mid C),
+ \label{eq:rdf}
+\end{equation}
+with the usual coding interpretation for long blocks under standard finiteness conditions \cite{berger1971rate,cover2006elements}. Rates in the theorems below are in nats. A context known to only one terminal needs its own coding model.
+\begin{lemma}[Context decomposition]\label{lem:context}
+For a discrete context let $R_c$ be the RDF of $(\mu_c,\mathcal A_c,\delta_c)$. Then
+\begin{equation}
+ R_\delta(D\mid C)=\inf_{\sum_c p_cD_c\le D}\ \sum_c p_cR_c(D_c). \label{eq:context}
+\end{equation}
+\end{lemma}
+\begin{IEEEproof}
+Conditioning a feasible kernel on each $c$ gives the lower inequality. Combining kernels within $\epsilon$ of the individual optima gives the reverse.
+\end{IEEEproof}
+\begin{lemma}[Posterior sufficiency]\label{lem:suff}
+If $\delta_c(u,a)$ depends on $u$ only through $q(u,c)$, the RDF of the source $U$ equals the RDF of the source $Q$ with the same actions.
+\end{lemma}
+\begin{IEEEproof}
+Averaging a kernel $P_{A|U}$ over $U$ given $Q$ preserves the law of $(Q,A)$ and costs $I(Q;A)\le I(U;A)$. Conversely $Q$ is a function of $U$.
+\end{IEEEproof}
+\begin{lemma}[Common side information]\label{lem:knowledge}
+If $\mathcal A_c$ and $\delta_c$ do not depend on $c$, then
+\begin{equation}
+ R_\delta(D\mid C)\ \le\ R_\delta(D)\ \le\ R_\delta(D\mid C)+I_2(U;C). \label{eq:gray}
+\end{equation}
+\end{lemma}
+\begin{IEEEproof}
+A kernel $P_{A|U}$ that ignores $C$ satisfies $I(U;A\mid C)=I(U;A)-I(A;C)$. For a kernel $P_{A|U,C}$, the induced $P_{A|U}$ has the same distortion and $I(U;A)\le I(U;C)+I(U;A\mid C)$ \cite{gray1973new}.
+\end{IEEEproof}
+\begin{lemma}[Ordering]\label{lem:order}
+If $\delta'\le b\,\delta$ on a common source and action set, then $R_{\delta'}(D)\le R_\delta(D/b)$.
+\end{lemma}
+\begin{IEEEproof}
+A kernel with $\E\delta\le D/b$ has $\E\delta'\le D$.
+\end{IEEEproof}
+
+\subsection{Generalized Semantic Rate--Distortion}
+Fix a context and drop its index. Let $h_g(p)=-\int_\M p\ln p\,dV_g$ be the entropy of the source relative to the semantic volume, and for a cost $\delta$ let $Z_s(a)=\int_\M e^{-s\delta(u,a)}dV_g(u)$ and $\tilde Z_s(u)=\int_\M e^{-s\delta(u,a)}dV_g(a)$.
+\begin{theorem}[Generalized manifold RDF]\label{thm:intrinsic}
+Let Assumption~1 hold, let $\delta$ be locally Riemannian with semantic metric $g$, and let reproductions lie on $\M$.
+
+(i) For every $s>0$ and every $D$,
+\begin{equation}
+ R(D)\ \ge\ h_g(p)-sD-\ln\sup_{a\in\M}Z_s(a). \label{eq:lowergeo}
+\end{equation}
+The kernel $W_s(da\mid u)=e^{-s\delta(u,a)}dV_g(a)/\tilde Z_s(u)$ with output $A_s$ has distortion $D_s=-\E\,\partial_s\ln\tilde Z_s(U)$ and information
+\begin{equation}
+ h_g(A_s)-\E\ln\tilde Z_s(U)-sD_s\ \ge\ R(D_s). \label{eq:uppergeo}
+\end{equation}
+
+(ii) As $D\downarrow0$,
+\begin{equation}
+ R(D)=h_g(p)-\frac m2\ln\frac{2\pi eD}{m}+o(1). \label{eq:highres}
+\end{equation}
+
+(iii) If $\delta=d_g^2$ and $p$ is four times continuously differentiable, then with $\overline{\mathrm{Scal}}=\E\,\mathrm{Scal}_g(U)$ the mean scalar curvature,
+\begin{equation}
+ R(D)=h_g(p)-\frac m2\ln\frac{2\pi eD}{m}+\frac{\overline{\mathrm{Scal}}}{6m}\,D+O(D^2). \label{eq:curv}
+\end{equation}
+
+(iv) If $(\M,g)$ is homogeneous, $\delta=d_g^2$ and $p$ is uniform, then \eqref{eq:lowergeo} and \eqref{eq:uppergeo} coincide: $R(D_s)=\ln V_g(\M)-\ln Z_s-sD_s$ for every $s>0$.
+\end{theorem}
+\begin{IEEEproof}
+(i) Comparing the conditional law of $U$ given $A=a$ with the density $e^{-s\delta(\cdot,a)}/Z_s(a)$ bounds its entropy by $s\E[\delta\mid A=a]+\ln Z_s(a)$. The second claim evaluates the mutual information of $W_s$. Parts (ii) and (iii) are proved in Appendices~\ref{app:highres} and~\ref{app:curv}. (iv) An isometry carries $Z_s(a)$ to $Z_s(a')$, so $Z_s=\tilde Z_s$ is constant, the output of $W_s$ is uniform, and both bounds equal $\ln V_g(\M)-\ln Z_s-sD_s$.
+\end{IEEEproof}
+Three geometric quantities therefore govern the generalized semantic rate. The intrinsic dimension $m$ sets the logarithmic growth rate $\frac m2\ln(1/D)$. The differential entropy $h_g(p)$, which couples source probabilities with the semantic volume element, sets the baseline rate level. The source-weighted mean scalar curvature $\overline{\mathrm{Scal}}$ provides the leading finite-distortion correction: positive curvature contracts the volume of geodesic balls relative to Euclidean balls of the same radius, thereby increasing the packing rate required at distortion $D$. Notably, Part~(i) holds non-asymptotically at every distortion level, providing computable primal and dual brackets in the low-rate regime where practical semantic transceivers operate. Part~(ii) holds for any locally Riemannian distortion with semantic metric $g$, including the joint task-and-reconstruction criterion \eqref{eq:joint}. Its leading term aligns with high-resolution quantization theory on Euclidean and rectifiable spaces \cite{linder1999high,koliander2016entropy,riegler2023lossy}, whereas Parts~(iii) and (iv) characterize the Shannon test-channel optimum rather than fixed-rate quantizers (which obey a R\'enyi-entropy law \cite{iacobelli2016quantization}).
+
+Near the high-resolution optimum of \eqref{eq:uppergeo}, the conditional reconstruction error is locally isotropic in $g$-orthonormal coordinates, with chart covariance $(D/m)G^{-1}$. Consequently, directions to which the semantic metric $g$ assigns low sensitivity naturally absorb proportionally larger coordinate errors. At high resolution, this inverse-metric error allocation captures the entirety of ``semantic water-filling'' on the source side.
+\begin{corollary}[Change of semantic metric]\label{cor:metric}
+For two semantic metrics on $\M$ with $a\,g\preceq g'\preceq b\,g$,
+\begin{equation}
+ R_g(D/a)\ \le\ R_{g'}(D)\ \le\ R_g(D/b)\quad\text{for all }D, \label{eq:metricorder}
+\end{equation}
+and $R_{g'}(D)-R_g(D)\to\frac12\E\ln\det(g^{-1}g')$ as $D\downarrow0$.
+\end{corollary}
+\begin{IEEEproof}
+Lemmas~\ref{lem:calib} and \ref{lem:order} give \eqref{eq:metricorder}. The densities of the source relative to the two volumes differ by the factor $\sqrt{\det(g^{-1}g')}$, so $h_{g'}(p)=h_g(p)+\frac12\E\ln\det(g^{-1}g')$, and \eqref{eq:highres} applies to both.
+\end{IEEEproof}
+
+\subsection{Knowledge-Conditioned Rate--Distortion}
+Let the knowledge $K$ take finitely many values with probabilities $p_k$, be known to both terminals, and select $(\M_k,g_k,\mu_k)$ satisfying Assumption~1 with dimensions $m_k$, densities $p_k(\cdot)$ and costs $\delta_k=d_{g_k}^2$. Write $R_K(D)=R_\delta(D\mid K)$ and $\bar m=\E m_K$.
+\begin{theorem}[Knowledge-conditioned RDF]\label{thm:knowledge}
+(i) $R_K(D)=\min_{\sum_kp_kD_k\le D}\sum_kp_kR_k(D_k)$, and as $D\downarrow0$
+\begin{equation}
+ R_K(D)=\sum_kp_k\,h_{g_k}(p_k)-\frac{\bar m}2\ln\frac{2\pi eD}{\bar m}+o(1), \label{eq:rk}
+\end{equation}
+with allocation $D_k=Dm_k/\bar m$, optimal to first order.
+
+(ii) Suppose all $\M_k=\M$ and let $R_0$ be the generalized RDF of the mixture law on $(\M,g_0)$, which uses no knowledge. The knowledge gain $\Gamma_K(D)=R_0(D)-R_K(D)$ satisfies
+\begin{equation}
+ \Gamma_K(D)\ \to\ I(U;K)-\tfrac12\,\E\ln\det\big(g_0^{-1}g_K\big). \label{eq:gain}
+\end{equation}
+
+(iii) If $g_k=g_0$ for all $k$ then $0\le\Gamma_K(D)\le I(U;K)$ for every $D$. If $g_k\preceq g_0$ for all $k$ then $\Gamma_K(D)\ge0$ for every $D$.
+
+(iv) If $K_1$ is a function of $K_2$ and $(\M,g)$ depends on $K_2$ only through $K_1$, then $R_{K_2}(D)\le R_{K_1}(D)\le R_{K_2}(D)+I(U;K_2\mid K_1)$.
+
+(v) If the transmitter designs for $g_{\rm t}$ and the receiver evaluates with $g_{\rm r}$, where $a\,g_{\rm t}\preceq g_{\rm r}\preceq b\,g_{\rm t}$, an optimal $g_{\rm t}$-code at distortion $D/b$ meets $g_{\rm r}$-distortion $D$ with excess rate at most $R_{g_{\rm t}}(D/b)-R_{g_{\rm t}}(D/a)\to\frac m2\ln(b/a)$.
+\end{theorem}
+\begin{IEEEproof}
+(i) is Lemma~\ref{lem:context} with \eqref{eq:highres} inserted. All $D_k\le D/p_k$ tend to zero, and stationarity $m_k/(2D_k)=\mathrm{const}$ gives the allocation. (ii) By \eqref{eq:highres} and \eqref{eq:rk} the gain tends to $h_{g_0}(U)-\sum_kp_kh_{g_k}(p_k)$. Corollary~\ref{cor:metric} gives $h_{g_k}(p_k)=h_{g_0}(p_k)+\frac12\E[\ln\det(g_0^{-1}g_k)\mid K=k]$, and $h_{g_0}(U)-\sum_kp_kh_{g_0}(p_k)=I(U;K)$. (iii) The first claim is Lemma~\ref{lem:knowledge}. For the second, Lemma~\ref{lem:order} bounds $R_K$ by the conditional RDF under $g_0$, which is at most $R_0$. (iv) Apply Lemma~\ref{lem:knowledge} conditionally on $K_1$. (v) follows from \eqref{eq:metricorder}.
+\end{IEEEproof}
+Equation \eqref{eq:gain} decomposes the asymptotic rate value of shared knowledge into two distinct mechanisms. The statistical side information that $K$ provides about the source $U$ always reduces rate, by at most $I(U;K)$. Conversely, the metric reshaping $g_0\to g_K$ reduces rate when $K$ coarsens the semantic volume ($\det(g_0^{-1}g_K)<1$) but increases rate when $K$ refines the semantic resolution. Consequently, the folk theorem that ``more shared knowledge always lowers rate'' holds when knowledge acts as side information under a fixed fidelity criterion or relaxes irrelevant distinctions, but fails whenever knowledge makes the receiver more discerning---specifically, the net knowledge gain becomes negative once $\frac12\E\ln\det(g_0^{-1}g_K)>I(U;K)$. When situational knowledge indexes manifold strata of varying dimensions $m_k$, \eqref{eq:rk} replaces the slope dimension by the mean dimension $\bar m=\E m_K$. A transmitter lacking stratum knowledge pays at most $H(K)$ additional nats by explicitly encoding the stratum index (Lemma~\ref{lem:knowledge}). Finally, Part~(v) bounds the rate overhead of metric mismatch between transmitter and receiver knowledge bases; actively synchronizing mismatched knowledge bases incurs a separate signaling cost.
+
+\subsection{Task-Oriented Rate--Distortion}
+\begin{theorem}[Task-rank law]\label{thm:rank}
+Let $q:\M\to\Delta$ be smooth with positive entries and constant rank $r\ge1$, such that $\Sset=q(\M)$ is a compact embedded $C^3$ submanifold of dimension $r$. Let the law of $Q$ have a continuous positive density $p_\Sset$ with respect to the Fisher--Rao volume $V_F$ of $\Sset$, and $h_F=-\int p_\Sset\ln p_\Sset\,dV_F$. Then the task RDF of both the object and the predictive receiver satisfies, as $D\downarrow0$,
+\begin{equation}
+ R_T(D)=h_F-\frac r2\ln\frac{4\pi eD}{r}+o(1). \label{eq:rank}
+\end{equation}
+Moreover, with $L_T$ from Lemma~\ref{lem:calib} for a reference metric $g_0$, the object receiver satisfies $R_T(D)\le R_0(D/L_T^2)$ for every $D$, and
+\begin{equation}
+ R_0(D/L_T^2)-R_T(D)=\frac{m-r}2\ln\frac1D+O(1). \label{eq:taskgain}
+\end{equation}
+\end{theorem}
+The proof of \eqref{eq:rank} is in Appendix~\ref{app:highres}. The ordering is Lemma~\ref{lem:order}, and \eqref{eq:taskgain} subtracts \eqref{eq:rank} from \eqref{eq:highres}. The density assumption holds when $U$ has a continuous positive density on $\M$, by the coarea formula. Equation \eqref{eq:rank} is \eqref{eq:highres} for the semantic metric $\frac12G_q$ on the quotient $\Sset$. The task therefore acts on the dimension. It replaces $m$ by the task rank, which never exceeds $|\mathcal Y|-1$, and every further halving of the distortion saves $\frac{m-r}2$ bits relative to calibrated generalized fidelity. The constant $h_F$ depends on the reference encoder only through the law of the posterior (Lemma~\ref{lem:suff}), so two encoders with different feature dimensions but the same posterior law have the same task RDF. The predictive receiver's RDF is an information bottleneck curve at every distortion (Section~\ref{sec:budget}).
+\begin{proposition}[Joint knowledge--task fidelity]\label{prop:joint}
+For the joint cost \eqref{eq:joint} with reproductions on $\M$ and $L_T$ computed for $g_k$,
+\begin{equation}
+ \max\{R_T(D),R_{g_k}(D/\eta)\}\le R_\eta(D)\le R_{g_k}\!\Big(\frac{D}{L_T^2+\eta}\Big) \label{eq:sandwich}
+\end{equation}
+for every $D$, where $R_T$ is the object-receiver task RDF. If $\Delta_k$ is the diameter of $(\M,g_k)$, then for $D>\eta\Delta_k^2$
+\begin{equation}
+ R_T(D)\le R_\eta(D)\le R_T(D-\eta\Delta_k^2). \label{eq:nullfree}
+\end{equation}
+For fixed $\eta$ and $D\downarrow0$, $R_\eta(D)=h_{g_\eta}(p)-\frac m2\ln\frac{2\pi eD}m+o(1)$ with
+\begin{equation}
+ h_{g_\eta}(p)=h_{g_k}(p)+\frac{m-r}2\ln\eta+\frac12\,\E\sum_{i=1}^r\ln\Big(\eta+\frac{\lambda_i}2\Big), \label{eq:heta}
+\end{equation}
+where $\lambda_1,\dots,\lambda_r$ are the nonzero eigenvalues of $g_k^{-1}G_q$.
+\end{proposition}
+\begin{IEEEproof}
+The sandwich uses $\delta_\eta\ge\delta_T$, $\delta_\eta\ge\eta d_{g_k}^2$ and $\delta_\eta\le(L_T^2+\eta)d_{g_k}^2$ with Lemma~\ref{lem:order}. For \eqref{eq:nullfree}, a task code with $\E\delta_T\le D-\eta\Delta_k^2$ has $\E\delta_\eta\le D$ because $d_{g_k}\le\Delta_k$. The asymptote is Theorem~\ref{thm:intrinsic}(ii) for $g_\eta$, and \eqref{eq:heta} evaluates $\frac12\ln\det(g_k^{-1}g_\eta)$.
+\end{IEEEproof}
+The two regimes are separate statements. While $D\gg\eta\Delta_k^2$, \eqref{eq:nullfree} places the joint rate between the task rate at $D$ and at a slightly smaller distortion, so the $m-r$ task-null directions are free. The expansion \eqref{eq:heta} holds in the opposite regime $D\ll\eta$, where each of them is charged $\frac12\ln(\eta/D)$. This is the precise sense in which a task allows insensitive directions to be discarded: they cost nothing under the pure task criterion and a controlled amount under a joint criterion.
+
+Table~\ref{tab:account} collects the effect of each ingredient on the generalized rate.
+\begin{table}[t]
+\caption{Rate accounting on a semantic manifold (nats, small $D$).}\label{tab:account}\centering
+\begin{tabular}{@{}lll@{}}\toprule
+Ingredient & Effect on $R(D)$ & Result\\\midrule
+Dimension $m$ & $\frac m2\ln(1/D)$ & Th.~\ref{thm:intrinsic}\\
+Probability and volume & $h_g(p)$ & Th.~\ref{thm:intrinsic}\\
+Curvature & $+\overline{\mathrm{Scal}}\,D/(6m)$ & Th.~\ref{thm:intrinsic}\\
+Knowledge, law & $-I(U;K)$ & Th.~\ref{thm:knowledge}\\
+Knowledge, metric & $+\frac12\E\ln\det(g_0^{-1}g_K)$ & Th.~\ref{thm:knowledge}\\
+Stratified support & $m\to\bar m=\E m_K$ & Th.~\ref{thm:knowledge}\\
+Task & $m\to r$ & Th.~\ref{thm:rank}\\
+Object output & $+\frac12\kappa_m^2D^2$ (distortion) & Prop.~\ref{prop:local}\\
+Channel, $\kappa$ uses & $D\propto\snr^{-2\kappa/r}$ & Prop.~\ref{prop:link}\\\bottomrule
+\end{tabular}\end{table}
+\section{Receiver Alphabet I: Where Fidelity Is Lost}\label{sec:budget}
+Let $J$ be the message of the semantic encoder, $V$ the channel output and $B\in\Delta$ the prediction issued by the receiver. Randomized mappings are allowed. The only structural requirement is the chain
+\begin{equation}
+ Y_t - (X,C) - (U,C) - (J,C) - (V,C) - (B,C), \label{eq:chain}
+\end{equation}
+in which each variable is conditionally independent of all earlier ones given its predecessor.
+\begin{theorem}[Loss budget]\label{thm:budget}
+Under \eqref{eq:chain}, with $m_J=\E[Q\mid J,C]$ and $m_V=\E[Q\mid V,C]$,
+\begin{align}
+ \E[-\log_2B(Y_t)]={}&H_2(Y_t\mid X,C)+I_2(Y_t;X\mid U,C)\nonumber\\
+ &+I_2(Y_t;U\mid J,C)+I_2(Y_t;J\mid V,C)\nonumber\\
+ &+\E\KLb(m_V\Vert B). \label{eq:budget}
+\end{align}
+Moreover $I_2(Y_t;U\mid J,C)=\E\KLb(Q\Vert m_J)$ and $I_2(Y_t;J\mid V,C)=\E\KLb(m_J\Vert m_V)$.
+\end{theorem}
+\begin{IEEEproof}
+Given $(V,C)$ the prediction is independent of $Y_t$, so the conditional expected loss is $H_2(P_{Y_t|V,C})+\KLb(P_{Y_t|V,C}\Vert B)$ and $P_{Y_t|V,C}=m_V$ by \eqref{eq:chain}. Hence the left side is $H_2(Y_t\mid V,C)+\E\KLb(m_V\Vert B)$. The chain gives $H(Y_t\mid J,V,C)=H(Y_t\mid J,C)$, $H(Y_t\mid U,J,C)=H(Y_t\mid U,C)$ and $H(Y_t\mid X,U,C)=H(Y_t\mid X,C)$, and telescoping $H(Y_t\mid V,C)$ through these three equalities gives \eqref{eq:budget}. The last two identities write the conditional mutual informations as mean divergences between consecutive conditional laws of $Y_t$.
+\end{IEEEproof}
+The five terms in \eqref{eq:budget} assign clear operational ownership across the communication chain. The irreducible Bayes term $H_2(Y_t\mid X,C)$ belongs to the sensor observation. The representation loss $I_2(Y_t;X\mid U,C)$ is fixed once the reference backbone $E_0$ is frozen and cannot be reduced by any downstream coding or channel power. The compression loss $I_2(Y_t;U\mid J,C)$ is the sole term governed by source coding. The channel loss $I_2(Y_t;J\mid V,C)$ vanishes over a noiseless link. Finally, the decoder mismatch term $\E\KLb(m_V\Vert B)$ vanishes if and only if the receiver outputs the exact Bayesian posterior mean $m_V=\E[Q\mid V,C]$. Crucially, this decoder term isolates three practical penalties that are frequently conflated in end-to-end evaluations: (i) an object realizability constraint (requiring $B\in\Sset_c$ rather than $m_V\in\Delta$), (ii) a knowledge-base or codebook mismatch (using an incorrect decoding table $\tilde b_V\ne m_V$), and (iii) a naive lookup decoder that ignores channel transition probabilities. Overall, the reducible task loss forms a telescopic chain of KL divergences $Q\to m_J\to m_V\to B$ across successive conditional posterior means.
+
+Theorem~\ref{thm:budget} is a chain rule for logarithmic loss \cite{courtade2014multiterminal}. Its use here is to separate what each receiver can optimize. For a noiseless pipe, $V=J$, define in nats
+\begin{align}
+ D_{\rm pred}(R)&=\min_{I(U;J|C)\le R} I(Y_t;U\mid J,C),\label{eq:dpred}\\
+ D_{\rm obj}(R)&=\min_{I(U;J|C)\le R}\big\{I(Y_t;U\mid J,C)\nonumber\\
+ &\qquad+\E\min_{b\in\Sset_C}\KL(m_J\Vert b)\big\}.\label{eq:dobj}
+\end{align}
+The first is the information bottleneck tradeoff $I(Y_t;U\mid C)-\max I(Y_t;J\mid C)$ \cite{tishby1999information,harremoes2007information}. By Lemma~\ref{lem:suff} both are functions of the law of $Q$ only, and they are the distortion--rate functions of the predictive and object receivers of Section~\ref{sec:distortion}.
+
+\section{Receiver Alphabet II: The Price of an Object}\label{sec:gap}
+Fix a context and write $\Sset=q(\M)$. Throughout this section $\Sset$ is compact and every coordinate of every $s\in\Sset$ is at least ${q_{\min}}>0$. For an encoder with message $J$ let
+\begin{equation}
+ d_J=\E[\KL(Q\Vert m_J)\mid J],\qquad v_J=\E[\|Q-m_J\|^2\mid J].
+\end{equation}
+\begin{proposition}[Centroid and projection]\label{prop:centroid}
+For each admissible prediction $b_J$ with finite expected loss,
+\begin{equation}
+ \E\KL(Q\Vert b_J)=\E\KL(Q\Vert m_J)+\E\KL(m_J\Vert b_J). \label{eq:centroid}
+\end{equation}
+With unrestricted actions the second term can be zero. With an object receiver its infimum for the fixed encoder is the mean directed projection cost of $m_J$ onto $\Sset$.
+\end{proposition}
+\begin{IEEEproof}
+This is the noiseless case of Theorem~\ref{thm:budget}, and the Bregman centroid identity of \cite{JMLR:v6:banerjee05b}. On a compact set of strictly positive posteriors the pointwise minimum is attained and admits a measurable selection.
+\end{IEEEproof}
+The projection $\min_{b\in\Sset}\KL(m\Vert b)$ is the $m$-projection of information geometry \cite{amari2000methods}. It is unique when $\Sset$ is an exponential family, as for a softmax head on an affine feature set, yet its value is positive unless $m\in\Sset$.
+
+\begin{proposition}[Convexity characterization]\label{prop:convex}
+$D_{\rm obj}(R)=D_{\rm pred}(R)$ for every source law on $\Sset$ and every $R\ge0$ if and only if $\Sset$ is convex.
+\end{proposition}
+\begin{IEEEproof}
+If $\Sset$ is convex and closed, every conditional mean $m_J$ lies in $\Sset$ and the projection term in \eqref{eq:dobj} vanishes. Otherwise there are $a,b\in\Sset$ and $\lambda\in(0,1)$ with $m=\lambda a+(1-\lambda)b\notin\Sset$. For the two-point source on $\{a,b\}$ with weights $(\lambda,1-\lambda)$, a zero-rate receiver outputs a constant, because an independently randomized action cannot beat the best constant. The predictive optimum is $m$, and the object receiver pays in addition $\min_{s\in\Sset}\KL(m\Vert s)>0$ by compactness.
+\end{IEEEproof}
+Thus the price is a property of the mixture geometry of $\Sset$. A posterior family that is flat in the exponential sense but not in the mixture sense has a positive price for some source. At zero rate the exact excess is $\min_{b\in\Sset}\KL(\E Q\Vert b)$. For positive rate an object encoder might change its partition to avoid expensive projections. The next bound allows that reoptimization.
+
+\begin{theorem}[Separation at equal information]\label{thm:gap}
+Suppose $\Sset\subset\{q:\varphi(q)=0\}$ for a function $\varphi$ that is $\kappa_\varphi$-strongly convex and $L$-Lipschitz on $\conv(\Sset)$ with respect to the Euclidean norm of the mixture plane. Then, for every source law on $\Sset$ and every $R\ge0$, in nats,
+\begin{equation}
+ D_{\rm obj}(R)\ \ge\ D_{\rm pred}(R)+\gamma\,D_{\rm pred}(R)^2,\quad
+ \gamma=\Big(\frac{\kappa_\varphi{q_{\min}}}{2L}\Big)^2 . \label{eq:gap}
+\end{equation}
+\end{theorem}
+\begin{IEEEproof}
+Consider any feasible object encoder and take its output as the message $J$. Given $J$ write $m,v,d$ for $m_J,v_J,d_J$. The function $\varphi(q)-\kappa_\varphi\|q\|^2/2$ is convex, so Jensen's inequality yields $\varphi(m)\le\E[\varphi(Q)\mid J]-\kappa_\varphi v/2=-\kappa_\varphi v/2$. For any $b\in\Sset$, Lipschitz continuity gives $\|b-m\|\ge\kappa_\varphi v/(2L)$. A zero-sum vector satisfies $\|z\|_1^2\ge2\|z\|_2^2$ by splitting its positive and negative parts, so Pinsker's inequality gives $\KL(m\Vert b)\ge\|m-b\|^2\ge\kappa_\varphi^2v^2/(4L^2)$. Also $\ln t\le t-1$ and $m_i\ge{q_{\min}}$ give $d\le v/{q_{\min}}$. Substitution into \eqref{eq:centroid} and Jensen's inequality bound the object loss below by $\E d+\gamma(\E d)^2$. The free decoder $m_J$ is feasible for the predictive receiver at the same information, hence $\E d\ge D_{\rm pred}(R)$, and $x\mapsto x+\gamma x^2$ is increasing. Taking the infimum over object encoders proves \eqref{eq:gap}.
+\end{IEEEproof}
+For distortion in bits the coefficient is multiplied by $\ln2$. The inequality is strict whenever $D_{\rm pred}(R)>0$. Ellipsoidal level sets inside the simplex satisfy the assumptions, with $\kappa_\varphi$ the least eigenvalue of the quadratic form on the mixture plane. For discrete contexts with coefficients $\gamma_c>0$ the same proof and the Cauchy--Schwarz inequality $\E[\gamma_Cd_C^2]\ge(\E d_C)^2/\E[\gamma_C^{-1}]$ give the harmonic coefficient $(\E\gamma_C^{-1})^{-1}$.
+
+\begin{corollary}[Posterior circle]\label{cor:circle}
+Let $q_i(\theta)=1/3+a\cos(\theta-2\pi i/3)$, $i=0,1,2$, with $0<a<1/3$, and put $c=(1,1,1)/3$, $r_\circ=\sqrt{3/2}\,a$, ${q_{\min}}=1/3-a$. Then \eqref{eq:gap} holds with $\gamma={q_{\min}}^2/(4r_\circ^2)$. For uniform $\theta$ the zero-rate price in bits is exactly
+\begin{equation}
+ -\tfrac13\log_2\!\big[1-27a^2(1-a)/4\big]. \label{eq:zero}
+\end{equation}
+\end{corollary}
+\begin{IEEEproof}
+Take $\varphi(q)=(\|q-c\|^2-r_\circ^2)/2$, for which $\kappa_\varphi=1$ and $L=r_\circ$ on the disk. For uniform $\theta$, $\E Q=c$ and $\KLb(c\Vert q)=-\frac13\log_2(27\prod_iq_i)$. The three-phase cosines have zero sum, pairwise products summing to $-3/4$ and triple product $\cos(3\theta)/4$, so $27\prod_iq_i=1-27a^2/4+27a^3\cos(3\theta)/4$, which is maximal at $\theta=0$.
+\end{IEEEproof}
+At $a=0.2$ the price is 0.117025 bit, and the predictive and object zero-rate losses are 0.136536 and 0.253561 bit (Fig.~\ref{fig:posterior}).
+
+\begin{corollary}[Rate form]\label{cor:rate}
+Let $R_{\rm obj},R_{\rm pred}$ be the inverse functions of $D_{\rm obj},D_{\rm pred}$ and $\psi(D)=(\sqrt{1+4\gamma D}-1)/(2\gamma)<D$. Under the assumptions of Theorem~\ref{thm:gap},
+\begin{equation}
+ R_{\rm obj}(D)\ \ge\ R_{\rm pred}(\psi(D))\ \ge\ R_{\rm pred}(D)+\beta_D\,(D-\psi(D)),
+\end{equation}
+where $-\beta_D$ is any subgradient of the convex function $R_{\rm pred}$ at $D$, and $D-\psi(D)=\gamma D^2+O(D^3)$.
+\end{corollary}
+\begin{IEEEproof}
+If $D_{\rm obj}(R)\le D$ then $D_{\rm pred}(R)\le\psi(D)$ by \eqref{eq:gap}, so $R\ge R_{\rm pred}(\psi(D))$. The second inequality is the supporting line.
+\end{IEEEproof}
+
+\begin{figure*}[t]\centering
+\includegraphics[width=.8\textwidth]{figures/toy_posterior_manifold.png}
+\caption{On the posterior circle the mean of a uniform source lies inside the disk. Predicting that mean attains the free zero-rate optimum. Requiring an object moves the prediction to the circle and incurs the shaded excess KL of \eqref{eq:zero}.}
+\label{fig:posterior}\end{figure*}
+
+\subsection{An Upper Bound Through the Reach}
+The reach of a closed set is the largest $\tau$ such that every point at distance less than $\tau$ has a unique nearest point in the set \cite{federer1959curvature}. A compact $C^2$ submanifold has positive reach.
+\begin{lemma}[Centroid defect]\label{lem:defect}
+Let $\Sset\subset\mathbb R^N$ be closed with reach $\tau>0$, and let $Q$ be an $\Sset$-valued random vector with mean $m$ and variance $v=\E\|Q-m\|^2<\tau^2$. Then
+\begin{equation}
+ \dist(m,\Sset)\ \le\ \tau-\sqrt{\tau^2-v}\ \le\ v/\tau .
+\end{equation}
+\end{lemma}
+\begin{IEEEproof}
+Let $a$ be a nearest point of $\Sset$ to $m$ and $\rho=\|m-a\|$. Since $\rho\le\|m-Q\|$ for every realization, $\rho^2\le v<\tau^2$. If $\rho>0$ let $n=(m-a)/\rho$. For $t<\tau$ the point $a+tn$ has $a$ as its unique nearest point \cite[Th.~4.8]{federer1959curvature}, so the open ball of radius $t$ about it contains no point of $\Sset$. Hence $\|Q-a-tn\|^2\ge t^2$, that is $\langle Q-a,n\rangle\le\|Q-a\|^2/(2t)$, and letting $t\uparrow\tau$ and taking expectations gives $\rho\le(v+\rho^2)/(2\tau)$. The quadratic inequality and $\rho<\tau$ leave only $\rho\le\tau-\sqrt{\tau^2-v}$.
+\end{IEEEproof}
+\begin{theorem}[Rounding to an object]\label{thm:reach}
+Let $\Sset$ be compact with reach $\tau$ in the mixture plane. For any encoder, the receiver that outputs a nearest point of $\Sset$ to $m_J$ attains, at the same information,
+\begin{equation}
+ D_{\rm obj}\ \le\ \E d_J+\frac{\E[d_J^2]}{{q_{\min}}\,\tau^2}. \label{eq:round}
+\end{equation}
+\end{theorem}
+\begin{IEEEproof}
+Pinsker's inequality and $\|z\|_2^2\le\|z\|_1^2/2$ give $v_J\le d_J$. Let $b_J$ be a measurable selection of the nearest points of $\Sset$ to $m_J$. If $v_J<\tau^2$, Lemma~\ref{lem:defect} gives $\|m_J-b_J\|\le v_J/\tau\le d_J/\tau$. Otherwise $d_J\ge\tau^2$, and since some realization of $Q$ lies within $\sqrt{v_J}$ of its conditional mean, $\|m_J-b_J\|^2\le v_J\le d_J\le d_J^2/\tau^2$. In both cases $\|m_J-b_J\|^2\le d_J^2/\tau^2$. Finally $\E[\KL(Q\Vert b_J)\mid J]=d_J+\KL(m_J\Vert b_J)$ and $\KL(m\Vert b)\le\sum_i(m_i-b_i)^2/b_i\le\|m-b\|^2/{q_{\min}}$.
+\end{IEEEproof}
+For the circle $\tau=r_\circ$, so the price of any encoder lies between $\gamma(\E d_J)^2$ and $\E[d_J^2]/({q_{\min}} r_\circ^2)$. Both are quadratic in the conditional distortion of a message. The second moment in \eqref{eq:round} is over messages, and a bound on the mean distortion alone does not control it. For an encoder with $d_J\le\vartheta\,\E d_J$ almost surely, the price is at most $\vartheta(\E d_J)^2/({q_{\min}}\tau^2)$.
+
+\subsection{The Local Constant: Mixture Curvature}
+The constants in \eqref{eq:gap} and \eqref{eq:round} come from Pinsker-type inequalities and are not sharp. The sharp local constant is geometric. Let $\Sset$ be a $C^3$ embedded submanifold of the open simplex of dimension $r$, with Fisher inner product $\langle z,w\rangle_s=\sum_iz_iw_i/s_i$ on vectors of the mixture plane. For a local parametrization $q(\xi)$ define the \emph{mixture second fundamental form} $\mathrm{I\!I}_{ab}=(\partial_a\partial_bq)^{\perp}$, the Fisher-normal part of the ordinary second derivative. It is the embedding curvature of $\Sset$ for the mixture connection \cite{amari2000methods}, the mixture counterpart of Efron's statistical curvature \cite{efron1975defining}, and it vanishes identically exactly when $\Sset$ is an open piece of a mixture family.
+\begin{proposition}[Local price]\label{prop:local}
+Let a law on $\Sset$ be supported in a Fisher ball of radius $\epsilon$ about $s\in\Sset$, with mean $m$ and covariance $\Sigma^{ab}$ in coordinates $\xi$ whose metric matrix at $s$ is $G_{ab}$. As $\epsilon\to0$,
+\begin{align}
+ \E\KL(Q\Vert m)&=\tfrac12G_{ab}\Sigma^{ab}+O(\epsilon^3),\\
+ \min_{b\in\Sset}\KL(m\Vert b)&=\tfrac18\big\|\Sigma^{ab}\mathrm{I\!I}_{ab}\big\|_s^2+O(\epsilon^5).
+\end{align}
+For a curve ($r=1$) with mixture curvature $\kappa_m=\|\mathrm{I\!I}(e,e)\|_s$ along its Fisher-unit tangent $e$, the price of such a law with distortion $d$ is $\tfrac12\kappa_m^2d^2+O(\epsilon^5)$.
+\end{proposition}
+\begin{IEEEproof}
+Expand about the coordinate mean $\bar\xi$: $m=q(\bar\xi)+\frac12\Sigma^{ab}\partial_a\partial_bq+O(\epsilon^3)$. The first claim follows from \eqref{eq:fisher} and $\|q(\xi)-m\|_s^2=G_{ab}(\xi-\bar\xi)^a(\xi-\bar\xi)^b+O(\epsilon^3)$. For $b=q(\bar\xi+\zeta)$ with $\zeta=O(\epsilon^2)$, $\KL(m\Vert b)=\frac12\|\frac12\Sigma^{ab}\partial_a\partial_bq-\zeta^a\partial_aq\|_s^2+O(\epsilon^5)$, and minimizing over $\zeta$ removes the tangential part. Points $b$ outside a fixed neighborhood cost more than $O(\epsilon^4)$.
+\end{IEEEproof}
+For an isotropic law, $\Sigma^{ab}=(2d/r)G^{ab}$ and the price is $d^2\|\mathbf H_m\|_s^2/(2r^2)$ with $\mathbf H_m=G^{ab}\mathrm{I\!I}_{ab}$ the mixture mean curvature vector. Section~\ref{sec:results} shows that on the circle the equal-information gap $D_{\rm obj}(R)-D_{\rm pred}(R)$ divided by $D_{\rm pred}(R)^2$ approaches $\frac12\E\kappa_m^2$ as the rate grows.
+
+\section{Channel Limits}\label{sec:channel}
+\subsection{Converse, Outage and the SNR Exponent}
+\begin{proposition}[Link converse]\label{prop:link}
+Consider the link \eqref{eq:channel} with $\kappa$ complex uses per observation. (i) Any scheme over the Gaussian or ergodic fading channel with mean distortion $D$ satisfies $R_\delta(D\mid C)\le\kappa C_{\rm ch}$, with $C_{\rm ch}=\log_2(1+\snr)$ or $C_{\rm erg}$, and every $D$ with $R_\delta(D\mid C)<\kappa C_{\rm ch}$ is achievable with long blocks. (ii) Under quasi-static fading the conditional mean distortion $D(h)$ of any scheme satisfies $R_\delta(D(h)\mid C)\le\kappa\log_2(1+|h|^2\snr)$. Hence, for Rayleigh fading,
+\begin{equation}
+ \Pr\{D(h)>D\}\ \ge\ 1-\exp\!\Big[-\frac{2^{R_\delta(D|C)/\kappa}-1}{\snr}\Big]. \label{eq:outage}
+\end{equation}
+(iii) Under the assumptions of Theorem~\ref{thm:rank}, the least distortion attainable over the Gaussian channel obeys, as $\snr\to\infty$,
+\begin{equation}
+ D^\star(\snr)=\frac{r}{4\pi e}\,e^{2h_F/r}\,(1+\snr)^{-2\kappa/r}\,(1+o(1)). \label{eq:opta}
+\end{equation}
+\end{proposition}
+\begin{IEEEproof}
+(i) is the data-processing converse with convexity of the RDF, and source--channel separation \cite{cover2006elements}. (ii) applies the same converse conditionally on the gain, and $|h|^2$ is exponential. (iii) equates \eqref{eq:rank} with $\kappa\ln(1+\snr)$ nats.
+\end{IEEEproof}
+A deep fade therefore leaves the source RDF unchanged. It lowers the capacity, and the receiver falls back toward the zero-rate loss of Section~\ref{sec:gap}. The exponent $2\kappa/r$ in \eqref{eq:opta} is the number of real channel dimensions per task dimension, a distortion exponent in the sense of \cite{laneman2005source}. For the generalized cost of Theorem~\ref{thm:intrinsic} the same argument gives the exponent $2\kappa/m$ and the constant $\frac{m}{2\pi e}e^{2h_g/m}$, and for knowledge-conditioned fidelity the exponent $2\kappa/\bar m$. A task therefore improves the exponent by the factor $m/r$.
+
+\subsection{One-Shot Analog Mapping and Two Allocation Regimes}
+Learned joint source--channel codes send a low-dimensional representation with a few channel uses \cite{bourtsoulatze2019deep}. Their small-noise behavior follows from a local model. Near a point of $\M$ use chart coordinates $z\in\mathbb R^m$, a positive definite task metric $G$ and a cell covariance $\Sigma_z$. In the whitened coordinates $w=G^{1/2}z$ the semantic distortion is $\E\|\hat w-w\|^2$ and $G^{1/2}\Sigma_zG^{1/2}$ has eigenpairs $(\lambda_i,\nu_i)$. The link offers $m$ real modes $y_i=h_ix_i+n_i$ with $n_i\sim\mathcal N(0,\sigma^2)$ and total power $P$. A \emph{mode-aligned} map sends $x_{\pi(i)}=a_i\langle\nu_i,w\rangle$ for a permutation $\pi$, and the receiver forms the unbiased estimate $y_{\pi(i)}/(h_{\pi(i)}a_i)$.
+\begin{proposition}[Aligned analog allocation]\label{prop:analog}
+Among mode-aligned maps with $\sum_ia_i^2\lambda_i\le P$, the minimum distortion is
+\begin{equation}
+ D_{\rm an}=\frac{\sigma^2}{P}\Big(\sum_i\frac{\sqrt{\lambda_i}}{h_{\pi(i)}}\Big)^2 ,
+\end{equation}
+attained when mode $\pi(i)$ receives the power fraction $(\sqrt{\lambda_i}/h_{\pi(i)})/\sum_j(\sqrt{\lambda_j}/h_{\pi(j)})$, and the best pairing orders the $\lambda_i$ and the $h_{\pi(i)}$ in the same sense.
+\end{proposition}
+\begin{IEEEproof}
+The distortion is $\sigma^2\sum_i(h_{\pi(i)}a_i)^{-2}$. The Cauchy--Schwarz inequality gives $(\sum_ia_i^2\lambda_i)(\sum_ih_{\pi(i)}^{-2}a_i^{-2})\ge(\sum_i\sqrt{\lambda_i}/h_{\pi(i)})^2$ with equality for $a_i^2\propto1/(\sqrt{\lambda_i}h_{\pi(i)})$. The rearrangement inequality minimizes $\sum_i\sqrt{\lambda_i}\,h_{\pi(i)}^{-1}$ by pairing large $\lambda_i$ with small $h^{-1}$.
+\end{IEEEproof}
+The expression is the Cram\'er--Rao form $\tr(G\,G_{\rm obs}^{-1})$ of Proposition~\ref{prop:channel} with observation information $G_{\rm obs}=J_f^\top H^\top H J_f/\sigma^2$ for an encoder Jacobian $J_f$, so it also describes smooth nonlinear maps in the small-noise limit. The restriction to aligned maps is natural, since diagonalizing structures are optimal for linear coding over vector Gaussian channels under mean-square criteria \cite{lee1976optimal}. Two regimes must be distinguished. In the analog regime the power on a mode grows as $1/h$: weak modes receive \emph{more} power, because each task direction has to arrive. In the separated regime of Proposition~\ref{prop:link} capacity-achieving water-filling gives weak modes \emph{less} power, and the task directions are protected by the source code through $G$. The analog distortion decays as $P^{-1}$, whereas \eqref{eq:opta} decays as $P^{-2\kappa/r}$. The two exponents agree only at matched bandwidth $2\kappa=r$, where uncoded transmission can be optimal \cite{gastpar2003code}.
+
+\subsection{Finite Packet Interpretation}
+The index codec draws a message from a finite test channel and transmits a fixed-width binary index. An $M$-entry dictionary costs $\lceil\log_2M\rceil$ bits per object before channel coding. Uncoded coherent BPSK in AWGN has bit error $\Phi(-\sqrt{2E_b/N_0})$, and a common Rayleigh gain across one index correlates the bit errors. The test-channel information, the fixed payload, the channel uses and the decoded index errors are therefore recorded separately, and Theorem~\ref{thm:budget} assigns the resulting loss to its compression, channel and decoder parts.
+
+\section{Finite Certificates}\label{sec:ba}
+Let $p_i$ be the source weights and $c_{ij}$ the costs for a fixed finite receiver alphabet. For a slope $\beta\ge0$, denote by $F(\beta)$ the minimum of $I_2(W)+\beta D(W)$. Given a positive trial mass $\varrho$, compute
+\begin{align}
+ Z_i&=\sum_j \varrho_j2^{-\beta c_{ij}},&
+ W_{ij}&=\varrho_j2^{-\beta c_{ij}}/Z_i,\nonumber\\
+ \bar W_j&=\sum_i p_iW_{ij},&
+ G_j&=\sum_i p_i2^{-\beta c_{ij}}/Z_i .
+\end{align}
+Set $U_\beta=I_2(W)+\beta D(W)$ and $L_\beta=-\sum_i p_i\log_2 Z_i-\log_2\max_j G_j$. Then $L_\beta\le F(\beta)\le U_\beta$. To verify the lower bound take $\alpha_i=-\log_2 Z_i-\log_2\max_j G_j$. For each $j$ the weights $p_i2^{\alpha_i-\beta c_{ij}}$ sum to at most one. Applying the relative-entropy inequality to the conditional source given output $j$, then averaging, gives $I_2+\beta D\ge\sum_i p_i\alpha_i$. The upper value follows by using $W$. Updating $\varrho\gets\bar W$ gives the Blahut iteration \cite{blahut1972computation}, and the gap can be checked before convergence.
+
+At a target $D_0$, maximize the lower lines $L_\beta-\beta D_0$ over the computed slopes, and time-share feasible kernels at neighboring distortions for an upper bound. Conversely, at an information budget $R_0$ the lines give the distortion floor $\max_\beta(L_\beta-R_0)/\beta$. With common context, weight the supported values of each conditional problem at the same $\beta$ as in \eqref{eq:context}. This algorithm certifies the declared cost matrix. Certified slopes follow directly: if every point of two rate curves carries a gap at most $\varepsilon$, a slope read over $k$ halvings of the distortion is certified to within $2\varepsilon/k$ bit per halving.
+
+\subsection{Sensitivity to the Finite Source Weights}
+Suppose two input laws $p,\tilde p$ on the same alphabet differ by total variation at most $\epsilon$, and the same $M\ge2$ reconstructions and costs in $[0,c_{\max}]$ are used. Fix $0\le\epsilon\le1-1/M$ and put $u_\epsilon=\epsilon c_{\max}$, $v_\epsilon=h_2(\epsilon)+2\epsilon\log_2 M$. Then, for feasible shifted targets,
+\begin{align}
+ R_{\tilde p}(D+u_\epsilon)-v_\epsilon&\le R_p(D)\le R_{\tilde p}(D-u_\epsilon)+v_\epsilon . \label{eq:sens}
+\end{align}
+For any fixed $W$ the distortion changes by at most $u_\epsilon$. The output laws differ by at most $\epsilon$ by contraction of total variation. Coupling them at their total variation distance and bounding either output entropy conditional on the other gives an entropy difference of at most $h_2(\epsilon)+\epsilon\log_2(M-1)$. The conditional row entropy is an expectation of a function in $[0,\log_2 M]$, so it changes by at most $\epsilon\log_2 M$. Combining these bounds for $I=H(A)-H(A\mid U)$ and transferring any feasible kernel proves \eqref{eq:sens}. For the empirical law of $n$ independent samples on $N$ states, $\E\epsilon\le\frac12\sqrt{(N-1)/n}$, which turns \eqref{eq:sens} into a plug-in bracket for the population RDF of the declared alphabets.
+
+\section{Numerical Evaluation}\label{sec:results}
+\subsection{Dimension, Volume and Curvature}
+Theorem~\ref{thm:intrinsic}(iv) gives the exact RDF of a uniform source on a homogeneous space by one-dimensional quadrature. Table~\ref{tab:hom} and Fig.~\ref{fig:framework}(a,b) evaluate the unit spheres $S^1,S^2,S^3$ and the flat torus $T^2$. The slope $-dR/d\ln D$ equals $m/2$. The normalized remainder $(R-h_g+\frac m2\ln\frac{2\pi eD}m)/D$ converges to $\overline{\mathrm{Scal}}/(6m)$, that is $1/6$ on $S^2$ and $1/3$ on $S^3$, and vanishes on the flat spaces. At equal dimension the sphere and the torus share the slope and differ in the level, $\ln4\pi$ against $\ln4\pi^2$, and in the curvature term. The coefficient does not depend on the density. For the tilted law $p\propto1+0.8\cos\theta$ on $S^2$, whose Fisher information $\E\|\nabla\ln p\|^2$ is 0.506, the source-weighted kernel of Appendix~\ref{app:curv} and the dual bound are computed exactly through Legendre coefficients. At $D=0.0100$ their normalized remainders are 0.16679 and 0.16678, and at $D=0.0033$ both are 0.16671. A term proportional to the Fisher information, which a careless expansion of the output entropy would produce, would give 0.293. The mean in the curvature term is weighted by the source. On the spheroid with semi-axes $(1,1,0.7)$, whose Gaussian curvature ranges from 0.49 at the poles to 2.04 at the equator, geodesics and their Jacobi fields are integrated numerically. For a density concentrated at the poles, $p\propto1+3(z/c)^2$, the remainders of the kernel and of the dual bound are 0.17020 and 0.17013 at $D=10^{-3}$, against $\E_p[\mathrm{Scal}]/12=0.17022$. For a density concentrated at the equator, $p\propto1-0.9(z/c)^2$, they are 0.24063 and 0.24049 against 0.24058. The area average of the curvature gives 0.20646 for both.
+\begin{table}[t]
+\caption{Exact RDF of uniform sources under squared geodesic distortion. Columns three to five give the normalized remainder in nats at the stated distortion.}\label{tab:hom}\centering
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccc}\toprule
+Space & $m$ & $D\!\approx\!10^{-1}$ & $10^{-2}$ & $10^{-3}$ & $\overline{\mathrm{Scal}}/(6m)$ & Slope\\\midrule
+$S^1$ & 1 & 0 & 0 & 0 & 0 & 0.500\\
+$S^2$ & 2 & 0.16772 & 0.16679 & 0.16668 & 0.16667 & 1.000\\
+$S^3$ & 3 & 0.33515 & 0.33351 & 0.33335 & 0.33333 & 1.500\\
+$T^2$ & 2 & 0 & 0 & 0 & 0 & 1.000\\\bottomrule
+\end{tabular}\end{table}
+\begin{figure*}[t]\centering
+\includegraphics[width=.95\textwidth]{figures/framework.png}
+\caption{(a) Exact rates of uniform sources on $S^1,S^2,S^3,T^2$. (b) Their normalized remainders approach $\overline{\mathrm{Scal}}/(6m)$ (dotted). (c) A torus whose task posterior depends on one coordinate: task-oriented, joint ($\eta=0.01$) and calibrated generalized rates, with the asymptotes of Theorem~\ref{thm:rank} and Proposition~\ref{prop:joint} (dotted).}
+\label{fig:framework}\end{figure*}
+
+\subsection{What Knowledge Saves}
+The baseline is a uniform source on the unit circle with $g_0=d\theta^2$. Knowledge $K\in\{-1,1\}$ is equiprobable and known to both terminals. It can tilt the law to $p(\theta\mid K)=(1+0.8K\cos\theta)/2\pi$ and change the metric to $g_K=w_K^2d\theta^2$ with $w_K=c\,(1+bK\cos\theta)$. By symmetry both knowledge states use the same distortion. Table~\ref{tab:knowledge} compares the prediction \eqref{eq:gain}, here $I_2(U;K)-\E\log_2w_K$, with the gain computed by Blahut iterations on 720 states.
+\begin{table}[t]
+\caption{Knowledge gain $R_0(D)-R_K(D)$ in bits on the circle.}\label{tab:knowledge}\centering
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+$K$ changes & $I_2(U;K)$ & $\E\log_2w_K$ & \eqref{eq:gain} & $D\!=\!0.1$ & $0.01$\\\midrule
+Law & 0.25515 & 0 & 0.25515 & 0.25515 & 0.25515\\
+Metric$^{\rm a}$ & 0 & $-0.10003$ & 0.10003 & 0.10003 & 0.10003\\
+Coarser$^{\rm b}$ & 0.25515 & $-0.40929$ & 0.66444 & 0.66443 & 0.66444\\
+Finer$^{\rm c}$ & 0.25515 & 0.53115 & $-0.27600$ & $-0.27600$ & $-0.27600$\\\bottomrule
+\multicolumn{6}{@{}p{.95\columnwidth}@{}}{\footnotesize $^{\rm a}$ Uniform law, $b=0.5$, $c=1$. $^{\rm b}$ Tilted law, coarser where likely, $b=-0.5$, $c=1$. $^{\rm c}$ Tilted law, finer where likely, $b=0.5$, $c=1.25$.}
+\end{tabular}\end{table}
+The four gains agree with \eqref{eq:gain} to five digits already at $D=0.1$. Knowledge of the law alone saves exactly $I_2(U;K)$. Redistributing semantic resolution at fixed total length saves 0.100 bit without any information about the source. Knowledge that coarsens the metric where the source is likely adds the two effects. Knowledge that refines the metric where the source is likely \emph{increases} the rate by 0.276 bit, although it carries 0.255 bit about the source. The last row is a counterexample to the rule that more knowledge always lowers the rate.
+
+\subsection{What a Task Saves}
+Let $U=(\theta,\phi)$ be uniform on the flat torus and let the task posterior be the three-class family $q_i(\theta)=1/3+0.2\cos(\theta-2\pi i/3)$, which ignores $\phi$. Here $m=2$ and $r=1$. The task RDF is that of the posterior circle (Lemma~\ref{lem:suff}) and is computed for the object receiver on 720 states. The joint cost $\delta_T+\eta(\Delta\theta^2+\Delta\phi^2)$ with $\eta=0.01$ separates over the two coordinates, so its RDF combines a Blahut solution in $\theta$ with the exact circle solution in $\phi$ at a common slope. The generalized rate uses the calibrated cost $(L_T^2+\eta)\,d_{g_0}^2$ with $L_T^2=0.1286$ measured on the grid. Fig.~\ref{fig:framework}(c) shows the ordering \eqref{eq:sandwich} at every distortion. Between $D=10^{-2}$ and $10^{-3}$ nat the task rate grows by 1.68 bits and the joint and generalized rates by 3.33 and 3.32 bits, against $\frac r2\log_210=1.66$ and $\frac m2\log_210=3.32$. At $D=10^{-3}$ the computed task and joint rates, 3.9072 and 7.2458 bits, are within 0.0025 and 0.0010 bit of the asymptotes \eqref{eq:rank} and \eqref{eq:heta}. At large distortion the joint curve has the task slope and is displaced by $\eta\pi^2/3=0.033$, the distortion that the task-null coordinate $\phi$ costs at zero rate. Below that level $\phi$ is encoded and the slope doubles.
+
+\subsection{Certified Receiver-Alphabet and Shared-Context Effects}
+Take 24 equally spaced posterior-circle source states with $a=0.2$. The object receiver uses the same 24 states. The enlarged alphabet includes the center and four copies of the grid scaled about the center by $1/4,1/2,3/4,1$, giving 97 predictions. For a common context $K\in\{-1,1\}$ with equal probabilities set $p(i\mid K)=(1+0.8K\cos\theta_i)/24$ and keep the object alphabet. The marginal source is still uniform. Table~\ref{tab:finite} reports outward-rounded brackets from 16 supporting slopes. At $D=0.10$ the object lower bound exceeds the enlarged-alphabet upper bound by 0.2587 bit per observation. Shared context separately reduces the rate required of the object receiver by 0.255 bit at both targets. Here $I_2(U;K)=0.25515$ bit, and the Lagrangian saving $F(\beta)-F(\beta\mid K)$ equals 0.24816, 0.25481 and 0.25515 bit at $\beta=8,16,32$. The upper bound in \eqref{eq:gray} is thus met already at moderate distortion, as Theorem~\ref{thm:knowledge}(ii) predicts in the limit.
+\begin{table}[t]
+\caption{Certified finite rates in bits per state. The target is forward KL in bits.}\label{tab:finite}\centering
+\begin{tabular}{lcc}\toprule
+Receiver and context & $D=0.05$ & $D=0.10$\\\midrule
+Circle & [1.2595, 1.2601] & [0.6723, 0.6833]\\
+Disk grid & [1.1125, 1.1399] & [0.4121, 0.4137]\\
+Circle, shared $K$ & [1.0047, 1.0053] & [0.4174, 0.4278]\\\bottomrule
+\end{tabular}\end{table}
+
+\subsection{A Complete Loss Budget}
+To exercise Theorem~\ref{thm:budget} we enumerate a full link. The observation is uniform on 64 circle states with $a=0.2$, and the reference encoder merges adjacent pairs into 32 representations. The semantic encoder is the Blahut optimum at $\beta=8$ for the object alphabet of the 32 realizable posteriors and has information 0.4707 bit. Its index is sent as five uncoded BPSK bits with bit error $\Phi(-\sqrt{2E_b/N_0})$. Three receivers are compared: a lookup of the object stored under the received index, the $m$-projection of $m_V$ onto the objects, and the unrestricted posterior mean $m_V$. The Bayes and representation terms are 1.44843 and 0.00035 bit in every row of Table~\ref{tab:budget}. The five terms sum to the directly enumerated log loss within $10^{-15}$ bit in all twelve configurations.
+\begin{table}[t]
+\caption{Reducible terms of the loss budget in bits (32 objects, five-bit index, $\beta=8$). The compression term is 0.09909 in every row.}\label{tab:budget}\centering
+\begin{tabular}{lcccc}\toprule
+ & & \multicolumn{3}{c}{Decoder term}\\\cmidrule(lr){3-5}
+Link & Channel & Lookup & Projection & Mean\\\midrule
+Noiseless & 0 & 0.02398 & 0.02398 & 0\\
+Gray, 6 dB & 0.00018 & 0.02482 & 0.02413 & 0\\
+Natural, 6 dB & 0.00012 & 0.02534 & 0.02418 & 0\\
+Gray, 2 dB & 0.00292 & 0.03680 & 0.02670 & 0\\\bottomrule
+\end{tabular}\end{table}
+Three observations follow. On a noiseless pipe the object constraint alone costs 0.024 bit, a quarter of the compression term. At 2 dB the channel term is only 0.003 bit, yet a lookup receiver loses a further 0.010 bit relative to the projection receiver. Most of the damage of index errors is thus a decoder effect that the receiver can remove without any change at the transmitter. Finally, the bit labeling changes the channel and decoder terms in opposite directions at 6 dB, which a single end-to-end number would hide.
+
+\subsection{Equal-Information Gap and the High-Resolution Laws}
+We next approximate the continuous uniform circle by 720 states. The object receiver uses the same 720 points. The predictive receiver is computed by a free-centroid Blahut iteration whose reproduction points move in the simplex, and the object distortion is evaluated at exactly the information of each predictive point by bisection on the slope. For this source $h_F=\ln2\pi+\frac12\E\ln g(\theta)=1.02165$ nats, where $g$ is the squared Fisher speed, and the mixture curvature satisfies $\kappa_m^2\in[2.43,18.06]$ with mean 7.607.
+\begin{figure*}[t]\centering
+\includegraphics[width=.84\textwidth]{figures/gap_highres.png}
+\caption{Posterior circle with 720 states, $a=0.2$. (a) Both receivers approach the task-rank asymptote \eqref{eq:rank} with $r=1$, plotted in bits. (b) The equal-information price of an object follows the local law $\frac12\E[\kappa_m^2]D^2$ of Proposition~\ref{prop:local}. The rigorous lower bound of Theorem~\ref{thm:gap} is valid and about fifty times smaller. Radially projected centroids of the predictive encoder give a constructive upper curve.}
+\label{fig:gap}\end{figure*}
+\begin{table}[t]
+\caption{Equal-information comparison on the 720-state circle. Distortions in bits. The last column is the gap over $D_{\rm pred}^2$ in nats, to be compared with $\frac12\E\kappa_m^2=3.804$.}\label{tab:gap}\centering
+\begin{tabular}{rcccc}\toprule
+$R$ (bit) & $D_{\rm pred}$ & $D_{\rm obj}-D_{\rm pred}$ & Th.~\ref{thm:gap} bound & Ratio\\\midrule
+0.953 & $5.97\!\times\!10^{-2}$ & $1.32\!\times\!10^{-2}$ & $1.83\!\times\!10^{-4}$ & 5.36\\
+2.081 & $1.66\!\times\!10^{-2}$ & $8.41\!\times\!10^{-4}$ & $1.41\!\times\!10^{-5}$ & 4.42\\
+3.406 & $2.86\!\times\!10^{-3}$ & $2.21\!\times\!10^{-5}$ & $4.20\!\times\!10^{-7}$ & 3.90\\
+4.924 & $3.53\!\times\!10^{-4}$ & $3.29\!\times\!10^{-7}$ & $6.39\!\times\!10^{-9}$ & 3.81\\\bottomrule
+\end{tabular}\end{table}
+Fig.~\ref{fig:gap}(a) and Table~\ref{tab:gap} confirm the three predictions. The asymptote \eqref{eq:rank} exceeds the computed object rate by 0.128, 0.032, 0.005 and 0.0006 bit at the four rates of the table. The price of an object is quadratic in the distortion, and its normalized value decreases to 3.81, within 0.3\% of the mixture-curvature constant. The conditional distortions of the predictive encoder are nearly equal across messages, with $\E d_J^2/(\E d_J)^2\le1.006$, so the rounding bound \eqref{eq:round} applies with $\vartheta\approx1$. Its coefficient $1/(q_{\min}r_\circ^2)=125$ and the coefficient $\gamma=0.074$ of Theorem~\ref{thm:gap} bracket the true constant. A two-point check of Proposition~\ref{prop:local} at four angles gives ratios within 0.2\% of $\frac12\kappa_m^2$ at half-width 0.05 rad.
+
+\subsection{A Two-Use Gaussian Link}
+Transmit $\sqrt{4}(\cos\theta,\sin\theta)$ for the 24-state source over two real Gaussian uses with independent unit-variance noise and known scalar gain $h$. The receiver uses angular maximum-likelihood decisions for $h>0$ and the best constant object at $h=0$. Integrating the two-dimensional normal density over angular decision bins gives Table~\ref{tab:awgn}. The capacity column maximizes over Gaussian inputs under the same energy budget, while the decoded mutual information belongs to this finite constellation. The floor is the certified lower bound of Section~\ref{sec:ba} on the KL of any 24-object scheme whose information does not exceed the capacity, so it holds for every code of any block length (Proposition~\ref{prop:link}).
+\begin{table}[t]
+\caption{Two real channel uses with total energy four. Information and KL use base-two logarithms.}\label{tab:awgn}\centering
+\begin{tabular}{rcccc}\toprule
+Gain $h$ & Capacity & Decoded $I_2$ & Task KL & Floor\\\midrule
+0 & 0 & 0 & 0.25356 & 0.25356\\
+0.5 & 0.5850 & 0.4902 & 0.12823 & 0.10905\\
+1 & 1.5850 & 1.3839 & 0.04561 & 0.03316\\
+2 & 3.1699 & 2.4941 & 0.01034 & 0.00396\\\bottomrule
+\end{tabular}\end{table}
+Deep attenuation returns the zero-rate object loss even though the source RDF stays fixed. The one-shot circle map is within 18\% of the floor at $h=0.5$ and a factor 2.6 above it at $h=2$. This widening is the exponent mismatch of Section~\ref{sec:channel}: the map uses two real dimensions for one task dimension and decays as $\snr^{-1}$, while the limit decays as $\snr^{-2}$. For a continuous angle the map $\rho(\cos\theta,\sin\theta)$ has $G_{\rm obs}=\rho^2$, so \eqref{eq:crb} predicts a squared angular error of $1/\rho^2$. Exact integration of the error density gives $0.06743$, $0.015880$ and $0.0039217$ at $\rho=4,8,16$, which is $1.079$, $1.016$ and $1.004$ times the prediction. The task-weighted loss follows $\frac12\E[g]/\rho^2$ of \eqref{eq:biasvar}: $3.918\times10^{-4}$ against $3.906\times10^{-4}$ nat at $\rho=16$. At $\rho=2$ the error is $1.47$ times the prediction, because the local analysis fails once the noise is comparable to the reach. As an outage illustration, an object receiver that needs 1.2601 bit per observation ($D=0.05$ in Table~\ref{tab:finite}) over one quasi-static Rayleigh use per observation is in outage with probability at least 13.0\% at 10 dB and 1.39\% at 20 dB by \eqref{eq:outage}.
+
+\subsection{Task Rank on Real Posterior Clouds}
+The rank law can be tested on real representations through Lemma~\ref{lem:suff}. The task RDF of $U$ is that of its posterior $Q$, so a cloud of a few thousand posteriors resolves the slope on a simplex of low dimension. SEMASIA provides frozen ResNet-18 and MobileNetV3-Small representations indexed by image ID \cite{pandolfo2026semasialargescaledatasetsemantically}. On CIFAR-100 we merge the 20 superclasses, and on ImageNet-1K the 1,000 classes, into $c\in\{2,3,4,6,8\}$ groups by a fixed random partition. A calibrated $c$-way head is fit on images disjoint from the test cloud, and the source is the equiprobable cloud of $n$ test posteriors, up to $n=10{,}000$ official CIFAR-100 test images and $n=20{,}000$ ImageNet validation images that the head never saw. The receiver returns objects of the cloud under the KL cost. The rank is $r=c-1$, and \eqref{eq:rank} predicts $r/2$ bits per halving of the distortion. A cloud of $n$ points carries at most $\log_2n$ bits, so the slope is read where the curves of $n$ and $n/2$ points agree within 0.05 bit, on the finer half of that range. Every point used has a dual gap below $10^{-3}$ bit, so each slope is certified to within 0.002 bit per halving (Section~\ref{sec:ba}).
+
+The theorem fixes the limit slope through the rank. At a finite distortion the spectrum of the Fisher pullback decides how many of the $r$ directions the code already resolves. We measure it at 256 test points: the tangent space of the representation is estimated by conditional metric matching \cite{bamberger2026metric} and by local principal components of 32 neighbors, the pullback of the head's Fisher form is restricted to it, and its eigenvalues $\lambda_i$ give the participation rank $(\sum_i\lambda_i)^2/\sum_i\lambda_i^2$.
+\begin{table}[t]
+\caption{Bits per halving of the KL distortion on certified clouds of $n\ge8192$ real posteriors, and the participation rank of the Fisher pullback. Ranges cover two backbones, sample sizes and tangent estimators.}\label{tab:rank}\centering
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}cccccc@{}}\toprule
+ & & \multicolumn{2}{c}{Measured slope} & \multicolumn{2}{c}{Participation rank}\\\cmidrule(lr){3-4}\cmidrule(l){5-6}
+$r$ & $r/2$ & ImageNet & CIFAR-100 & ImageNet & CIFAR-100\\\midrule
+1 & 0.5 & 0.500--0.502 & 0.499--0.502 & 1.00 & 1.00\\
+2 & 1.0 & 0.992--0.999 & 0.869--0.910 & 1.58--1.74 & 1.32--1.49\\
+3 & 1.5 & 1.444--1.468 & 1.074--1.089 & 1.99--2.26 & 1.43--1.53\\
+5 & 2.5 & 2.166--2.320 & 1.356--1.406 & 2.55--3.09 & 1.67--2.05\\
+7 & 3.5 & 2.669--2.840 & 1.404--1.444 & 2.87--3.18 & 1.76--2.03\\\bottomrule
+\end{tabular}\end{table}
+Table~\ref{tab:rank} confirms the law. On ImageNet the measured slopes for ranks one, two and three are 0.50, 0.99 to 1.00 and 1.44 to 1.47 bits per halving, within 4\% of $r/2$, and both backbones agree. The finite-distortion slope is predicted by the spectrum: in all ten combinations of dataset and rank it lies between half the participation rank and $r/2$, and at every rank above one the dataset whose pullback is more isotropic has the steeper slope. The CIFAR-100 heads concentrate the Fisher form on fewer than about two effective directions at every $c$, and their slopes saturate accordingly near 1.4 bits per halving, while the ImageNet slopes keep rising with the rank. The task rank therefore governs the rate on real representations both as the limit and, through the spectrum of the same pullback, at the operating distortion.
+
+\subsection{Criterion and Receiver Alphabet on Real Representations}
+The theory singles out the posterior KL as the task distortion and predicts that a receiver restricted to realizable objects pays a price over a predictive one at equal information (Section~\ref{sec:gap}). We test both on CIFAR-100 with the 20-way coarse task. For each backbone a regularized logistic head is fit on 8,192 training images and calibrated on 2,048 others. The encoder is the Blahut kernel for $M\in\{16,64,256\}$ training anchors at six slopes $\beta$ from 0.25 to 8, trained on the 8,192 fitting images with three seeds, and it is evaluated on 2,048 official test images by the information of the test kernel and the posterior KL of the decoded output. Four criteria train the encoder. \emph{Posterior KL} uses the task cost with the $M$ anchor posteriors as objects, and the \emph{predictive} variant adds the $M$ midpoints of neighboring anchor posteriors, which lie off the set of realizable posteriors. \emph{Task chord} uses the squared chord of the lift $(2\sqrt{q(u)},\sqrt{2\eta}\,u)$, whose squared chord is twice the joint cost \eqref{eq:joint} to second order. \emph{Graph geodesic} uses squared shortest paths on a $k$-nearest-neighbor graph of the training lifts with $k\in\{8,12,24\}$, to which a test sample attaches through its training neighbors. All 648 trained kernels carry dual gaps below 0.003 bit.
+\begin{table}[t]
+\caption{Held-out task distortion (posterior KL, bits) at matched information on 2,048 CIFAR-100 test images, $M=256$ anchors, mean of three seeds. Geodesic: best of $k=8,12,24$.}\label{tab:criteria}\centering
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccccc@{}}\toprule
+ & & \multicolumn{2}{c}{Posterior KL} & & \\\cmidrule(lr){3-4}
+Backbone & $I$ (bit) & Predictive & Object & Task chord & Geodesic\\\midrule
+ResNet-18 & 2 & \textbf{1.873} & 1.889 & 2.266 & 2.536\\
+          & 3 & \textbf{1.165} & 1.185 & 1.582 & 1.607\\
+          & 4 & \textbf{0.733} & 0.753 & 0.973 & 1.074\\
+MobileNetV3-S & 2 & \textbf{1.949} & 1.958 & 2.332 & 2.633\\
+              & 3 & \textbf{1.232} & 1.250 & 1.646 & 1.759\\
+              & 4 & \textbf{0.765} & 0.775 & 1.000 & 1.117\\\bottomrule
+\end{tabular}\end{table}
+Table~\ref{tab:criteria} shows the ordering that the theory predicts on images the encoder never saw. At every matched information the posterior-KL criterion attains the lowest task distortion, 0.24 to 0.42 bit below the task chord and 0.34 to 0.68 bit below the graph geodesic. The same ordering holds for $M=16$ and $64$ and for both backbones. The predictive alphabet improves on the object alphabet at every information, and the price of the object is largest at low rate, as Section~\ref{sec:gap} predicts: at one bit it is 0.35 and 0.39 bit for $M=16$, 0.16 and 0.06 bit for $M=64$, and 0.05 and 0.10 bit for $M=256$, and at four bits it is 0.01 to 0.02 bit. The object price is thus a measurable quantity of real semantic links, largest exactly where they operate, at low rate and with small alphabets.
+
+\subsection{Shared Knowledge on Real Representations}
+The same clouds give a fixed-criterion test of Theorem~\ref{thm:knowledge} with both parts of the knowledge base instantiated. The parametric knowledge $\theta$ is a backbone with a calibrated 100-way head, whose test accuracies are 61.58\% and 64.51\%. The situational knowledge $K$ is the superclass (20 values) or the fine class (100 values) of the image, shared by both terminals and never sent. The source is the equiprobable cloud of 8,192 official test representations, the receiver alphabet is 256 training anchors, and the cost is the squared chord of unit features or the KL between fine-class posteriors. Anchors and costs do not depend on $K$, so parts (iii) and (iv) apply to this finite problem directly. Its states are distinct, hence $I_2(U;K)=H_2(K)$, which is 4.32 and 6.64 bits. A held-out classifier bounds the population value from below by 3.09 and 3.14 bits for the superclass.
+\begin{table}[t]
+\caption{Knowledge gain $R(D)-R(D\mid K)$ in bits on 8,192 test representations and 256 anchors, at the distortion where the rate without knowledge is $R$. Entries are brackets from dual bounds and time sharing over 28 slopes.}\label{tab:kreal}\centering
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}\toprule
+ & & \multicolumn{2}{c}{Squared chord} & Posterior KL\\\cmidrule(lr){3-4}\cmidrule(l){5-5}
+Backbone & $R$ & Superclass & Fine class & Superclass\\\midrule
+ResNet-18 & 2 & [1.59, 1.62] & [1.98, 2.00] & [1.90, 1.95]\\
+          & 4 & [2.10, 2.16] & [2.95, 3.00] & [2.75, 2.78]\\
+          & 6 & [2.27, 2.32] & [3.34, 3.37] & [3.00, 3.04]\\
+MobileNetV3-S & 2 & [1.53, 1.58] & [1.96, 2.00] & [1.86, 1.88]\\
+              & 4 & [2.10, 2.16] & [2.99, 3.04] & [2.73, 2.76]\\
+              & 6 & [2.30, 2.32] & [3.39, 3.43] & [3.03, 3.07]\\\bottomrule
+\end{tabular}\end{table}
+
+Table~\ref{tab:kreal} supports four statements. First, every bracket lies in $[0,\min\{R,H_2(K)\}]$, and the nested chain of part (iv) holds: the rate given the superclass exceeds the rate given the fine class by at most 1.11 bits, against $H_2(K_2\mid K_1)=2.32$ bits. Second, the gain grows as the distortion decreases, in the direction of the limit \eqref{eq:gain}, from about 1.6 bits at two bits to 2.3 bits at six bits for the superclass under the chord cost. Third, at low rate the knowledge replaces the message. At one bit the gain is at least 0.96 bit for both backbones and both costs, because the best single anchor of each superclass meets the target exactly or nearly. Fourth, the two backbones define different sources, with zero-rate distortions 0.65 and 1.04, yet the gains agree within 0.1 bit at equal rate. Under the task cost the superclass saves 0.6 to 0.7 bit more than under the chord cost at four and six bits, which shows that the posterior is organized by superclass more strongly than the feature geometry.
+
+The value of knowledge depends on its being shared, and the loss budget of Theorem~\ref{thm:budget} places a disagreement between the terminals in the decoder term. We measure it directly. A fine task (100 CIFAR-100 classes, or 100 groups of ImageNet classes) is coded with a four-bit index into a 16-object codebook that depends on the context (the 20 superclasses, or 10 groups of ImageNet classes). The transmitter uses the true context. The receiver uses a wrong context with probability $\varepsilon$, or an independent one.
+\begin{table}[t]
+\caption{Task KL in bits with a four-bit context-dependent index when the receiver's context is wrong with probability $\varepsilon$. Increments over the matched receiver, with 95\% half-widths at most 0.14 bit on 10,000 (CIFAR-100) and 20,000 (ImageNet) test images. Last column: increment per unit error probability.}\label{tab:mismatch}\centering
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llccccc@{}}\toprule
+Data & Backbone & Matched & $\varepsilon\!=\!0.1$ & $0.25$ & $0.5$ & Slope\\\midrule
+CIFAR-100 & ResNet-18 & 1.74 & +1.18 & +2.95 & +5.91 & 11.8\\
+          & MobileNetV3-S & 1.82 & +1.17 & +2.91 & +5.83 & 11.7\\
+ImageNet  & ResNet-18 & 2.23 & +0.92 & +2.27 & +4.53 & 9.0\\
+          & MobileNetV3-S & 2.38 & +0.63 & +1.56 & +3.11 & 6.2\\\bottomrule
+\end{tabular}\end{table}
+Table~\ref{tab:mismatch} shows that the decoder term grows linearly in the probability of a context error, with a slope that is the same, to within 2\%, at every $\varepsilon$ and for an independent context. A single per-error price therefore characterizes a knowledge base, and it is large: on CIFAR-100 a context error rate of 10\% raises the task loss by 1.2 bits, 68\% above the matched receiver.
+
+\section{Discussion}
+\emph{Operating regimes of the laws.} The expansions \eqref{eq:highres}, \eqref{eq:rk} and \eqref{eq:rank} isolate what governs the rate: intrinsic dimension, entropy relative to semantic volume, scalar curvature, the two parts of the knowledge gain and the task rank. At moderate or low rates where practical transceivers operate, the non-asymptotic statements apply directly: the brackets of Theorem~\ref{thm:intrinsic}(i), the orderings \eqref{eq:metricorder} and \eqref{eq:sandwich}, the bounds \eqref{eq:gray}, the zero-rate price \eqref{eq:zero} and the certificates of Section~\ref{sec:ba}. In the benchmarks the expansions are accurate from about one bit per dimension upward, and on real posterior clouds the spectrum of the Fisher pullback carries the rank law to the operating distortion.
+
+\emph{Strata and variable rank.} A representation with several components or dimensions is covered through a context that indexes the strata, at a cost of at most the entropy of that index (Lemma~\ref{lem:knowledge}). A head whose rank changes across strata leads to a mixture of dimensions as in Theorem~\ref{thm:knowledge}(i).
+
+\emph{A diagnostic protocol for semantic links.} The real-data results suggest a four-step protocol for any learned link: certify the rate of the declared alphabet, read the task rank from the Fisher pullback, report the five terms of \eqref{eq:budget}, and price the knowledge base by its gain and by its per-error cost.
+
+\section{Conclusion}
+A semantic rate--distortion theory follows from three specifications: a manifold that carries the representation, a metric that defines the distortion, and the set of outputs the receiver may return. With these fixed, the generalized rate is governed by intrinsic dimension, entropy relative to semantic volume and scalar curvature. Shared knowledge acts through the law, the metric and the support, with a gain that separates information about the source from the change of semantic volume and that can be negative. A task replaces the dimension by its Fisher rank. Returning a realizable object costs a projection that vanishes if and only if the realizable posterior set is convex. The channel stays outside the source function and enters through its capacity, fixing a high-SNR distortion exponent of twice the channel uses per task dimension. Finite dual bounds make every one of these effects measurable, confirming on frozen image representations the rank law, the criterion and the price of an object, and quantifying the gain and mismatch cost of shared knowledge. Future work will measure the metric term of the knowledge gain on foundation-model embeddings.
+
+\appendices
+\section{Proofs of the High-Resolution Laws}\label{app:highres}
+Let $(\mathcal N,\varrho)$ be a compact $C^2$ Riemannian manifold of dimension $r$ with volume $V$ and a law $P$ with continuous positive density $p$. Let $\mathcal A\supseteq\mathcal N$ be an action set and $c:\mathcal N\times\mathcal A\to[0,\infty]$ a cost. Assume that for constants $\omega,c_0,c_1,\epsilon_0>0$ and all $x,a\in\mathcal N$,
+\begin{equation}
+ |c(x,a)-\omega\varrho(x,a)^2|\le c_0\,\varrho(x,a)^3\ \ \text{if }\varrho(x,a)\le\epsilon_0, \label{eq:c1}
+\end{equation}
+and $c(x,a)\ge c_1$ otherwise. Write $Z_s(a)=\int e^{-sc(x,a)}dV(x)$ and $\tilde Z_s(x)=\int_{\mathcal N}e^{-sc(x,a)}dV(a)$.
+\begin{lemma}[Uniform Laplace estimates]\label{lem:laplace}
+Under \eqref{eq:c1}, uniformly on $\mathcal N$ as $s\to\infty$, $Z_s$ and $\tilde Z_s$ equal $(\pi/(\omega s))^{r/2}(1+o(1))$, and $\int c\,e^{-sc(x,a)}dV(a)/\tilde Z_s(x)=\frac{r}{2s}(1+o(1))$.
+\end{lemma}
+\begin{IEEEproof}
+By compactness there is a common normal radius on which the volume density in normal coordinates $v$ is $1+O(\|v\|^2)$ and $\varrho=\|v\|$. Split the integral at $\|v\|=s^{-1/2}\ln s$. Inside, \eqref{eq:c1} gives $sc=\omega s\|v\|^2(1+O(s^{-1/2}\ln s))$, and Gaussian integration yields the leading terms and the second moment. The intermediate shell up to $\epsilon_0$ is bounded by $e^{-\omega(\ln s)^2/2}$ times a constant, and the far part by $e^{-sc_1}V(\mathcal N)$. Both are $o(s^{-r/2-1})$.
+\end{IEEEproof}
+\emph{Converse.} If $I(X;A)<\infty$ the conditional law of $X$ given $A=a$ has a density with respect to $V$. Nonnegativity of its relative entropy to the density $e^{-sc(\cdot,a)}/Z_s(a)$ gives $h(X\mid A=a)\le s\E[c\mid A=a]+\ln Z_s(a)$, hence for every feasible kernel
+\begin{equation}
+ I(X;A)\ \ge\ h(p)-sD-\ln\sup_{a\in\mathcal A}Z_s(a). \label{eq:app-lower}
+\end{equation}
+\emph{Achievability.} For the kernel $e^{-sc(x,a)}dV(a)/\tilde Z_s(x)$ on $\mathcal N$, $I=h(A_s)-sD_s-\E\ln\tilde Z_s(X)$. By Lemma~\ref{lem:laplace} the output density is an approximate identity applied to $p$ and converges uniformly to $p$, so $h(A_s)\to h(p)$ since $p$ is positive and continuous. Moreover $sD_s\to r/2$.
+
+\emph{Proof of Theorem~\ref{thm:intrinsic}(ii).} Take $\mathcal A=\mathcal N=\M$, $\varrho=d_g$, $c=\delta$ and $\omega=1$, so that \eqref{eq:c1} is \eqref{eq:locR}. Choosing $s=m/(2D)$ in \eqref{eq:app-lower} and $s=(1+\epsilon)m/(2D)$ in the achievable kernel, then letting $\epsilon\downarrow0$, gives \eqref{eq:highres} from both sides.
+
+\emph{Proof of Theorem~\ref{thm:rank}.} By Lemma~\ref{lem:suff} the source is $Q$ on $\mathcal N=\Sset$ with the Fisher--Rao metric. The map $\iota(q)=2\sqrt q$ sends the open simplex isometrically into the sphere of radius two in $\mathbb R^{|\mathcal Y|}$, and $\Sset'=\iota(\Sset)$ is a compact $C^2$ submanifold with some reach $\tau'>0$. For $q\in\Sset$ and $b\in\Delta$ put $x_i=\sqrt{b_i/q_i}-1$. Then $\sum_iq_i(2x_i+x_i^2)=0$ and $\|\iota(q)-\iota(b)\|^2=4\sum_iq_ix_i^2$, so the series of $-2\ln(1+x)$ gives
+\begin{equation}
+ \Big|\KL(q\Vert b)-\tfrac12\|\iota(q)-\iota(b)\|^2\Big|\le\tfrac{1}{3\sqrt{q_{\min}}}\|\iota(q)-\iota(b)\|^3 \label{eq:hell}
+\end{equation}
+whenever $\|\iota(q)-\iota(b)\|\le\sqrt{q_{\min}}$. In all cases $\KL(q\Vert b)\ge\frac14\|\iota(q)-\iota(b)\|^2$. Since chords and geodesics of $\Sset'$ agree to third order, \eqref{eq:c1} holds on $\Sset\times\Sset$ with $\omega=\frac12$, and the achievable kernel on $\Sset$ gives the upper bound $h_F-\frac r2\ln(4\pi eD/r)+o(1)$ for the object receiver, hence for both.
+
+For the converse it suffices to bound $\sup_{b\in\Delta}Z_s(b)$ for the larger alphabet. Let $y=\iota(b)$, let $a'$ be a nearest point of $\Sset'$ to $y$ and $\rho=\|y-a'\|$. If $\rho\ge\epsilon_1$ for a fixed small $\epsilon_1<\tau'/2$, then $c\ge\epsilon_1^2/4$ on $\Sset$ and $Z_s(b)$ is exponentially small. Otherwise the inequality in the proof of Lemma~\ref{lem:defect} gives, for $x\in\Sset'$,
+\begin{equation}
+ \|x-y\|^2\ \ge\ \rho^2+(1-\rho/\tau')\|x-a'\|^2 .
+\end{equation}
+Restricting to $\|x-y\|\le s^{-1/4}$, where \eqref{eq:hell} gives $c\ge\frac12(1-O(s^{-1/4}))\|x-y\|^2$, and bounding the remainder by $e^{-\sqrt s/8}V_F(\Sset)$, Lemma~\ref{lem:laplace} for the chordal cost on $\Sset'$ yields
+\begin{equation}
+ Z_s(b)\le\Big(\frac{2\pi}{s}\Big)^{r/2}\frac{e^{-s\rho^2/3}}{(1-\rho/\tau')^{r/2}}\,(1+o(1)) .
+\end{equation}
+The supremum over $\rho\in[0,\tau'/2]$ of the middle factor is $1+O(1/s)$. Thus $\sup_bZ_s(b)\le(2\pi/s)^{r/2}(1+o(1))$, and \eqref{eq:app-lower} with $s=r/(2D)$ gives the matching lower bound for the predictive receiver, hence for both.
+\section{Proof of the Curvature Term}\label{app:curv}
+Let $\delta=d_g^2$ and $(T_tf)(x)=\int_\M e^{-t\delta(x,y)}f(y)\,dV_g(y)$.
+\begin{lemma}[Kernel expansion]\label{lem:kernel}
+For $f$ in a bounded subset of $C^4(\M)$, uniformly on $\M$ as $t\to\infty$,
+\begin{equation}
+ T_tf=\Big(\frac\pi t\Big)^{m/2}\Big[f+\frac1t\Big(\frac{\Delta_gf}4-\frac{\mathrm{Scal}}{12}f\Big)+O(t^{-2})\Big], \label{eq:kernel}
+\end{equation}
+and $-\partial_tT_tf=(\pi/t)^{m/2}\big[\frac m{2t}f+\frac{m+2}{2t^2}\big(\frac{\Delta_gf}4-\frac{\mathrm{Scal}}{12}f\big)+O(t^{-3})\big]$.
+\end{lemma}
+\begin{IEEEproof}
+Outside a normal ball of fixed radius the integrand is exponentially small. Inside, $\delta=\|v\|^2$ in normal coordinates $v$, the volume density is $1-\frac16\mathrm{Ric}(v,v)+O(\|v\|^3)$ \cite{gray2004tubes}, and $f(\exp_xv)=f+df(v)+\frac12\mathrm{Hess}f(v,v)+O(\|v\|^3)$, with remainders that are uniform and smooth by compactness. Odd terms integrate to zero, and the Gaussian moments $\E v_iv_j=\delta_{ij}/(2t)$ give $\Delta_gf/(4t)$ and $-\mathrm{Scal}\,f/(12t)$. The second expansion repeats the computation with the factor $\|v\|^2$.
+\end{IEEEproof}
+\emph{Converse.} Let $a_t>0$ satisfy $\int_\M p\,a_t\,e^{-t\delta(\cdot,y)}dV_g\le1$ for every $y$. Nonnegativity of the relative entropy between the conditional law of $U$ given $A=y$ and the subprobability density $p\,a_t\,e^{-t\delta(\cdot,y)}$ gives $I(U;A)\ge\E\ln a_t(U)-tD$ for every feasible kernel. Take $a_t=(t/\pi)^{m/2}p^{-1}\exp[\mathrm{Scal}/(12t)-c/t^2]$. By symmetry of $\delta$ and \eqref{eq:kernel} applied to $e^{\mathrm{Scal}/(12t)}$, the integral equals $e^{-c/t^2}(1+O(t^{-2}))$, because the two terms of order $1/t$ cancel. It is at most one for a large constant $c$. Hence
+\begin{equation}
+ R(D)\ge h_g(p)+\frac m2\ln\frac t\pi+\frac{\overline{\mathrm{Scal}}}{12t}-tD-\frac c{t^2},
+\end{equation}
+and $t=m/(2D)$ gives the right side of \eqref{eq:curv} up to $O(D^2)$.
+
+\emph{Achievability.} Use the source-weighted kernel $p(y)e^{-t\delta(x,y)}dV_g(y)/(T_tp)(x)$. By Lemma~\ref{lem:kernel} and $\int_\M\Delta_gp\,dV_g=0$, its distortion is $D_t=\frac m{2t}-\frac{\overline{\mathrm{Scal}}}{12t^2}+O(t^{-3})$. Its output density is $p_A=p\,T_t[p/T_tp]=p\,(1-\Delta_gp/(4tp)+O(t^{-2}))$. The information density of the kernel is $\ln[p(A)e^{-t\delta(U,A)}/((T_tp)(U)\,p_A(A))]$, so
+\begin{equation}
+ I_t=-tD_t-\E\ln(T_tp)(U)-\KL(p_A\Vert p).
+\end{equation}
+The last term is $O(t^{-2})$ because $p_A/p=1+O(t^{-1})$ uniformly. In the middle term the expectation is under the source, and Lemma~\ref{lem:kernel} gives
+\begin{align}
+ -\E\ln(T_tp)(U)={}&\frac m2\ln\frac t\pi-\E\ln p(U)\nonumber\\
+ &-\frac1t\int_\M\Big(\frac{\Delta_gp}4-\frac{\mathrm{Scal}}{12}\,p\Big)dV_g+O(t^{-2}).
+\end{align}
+The source entropy $h_g(p)=-\E\ln p(U)$ arises here, and $\int_\M\Delta_gp\,dV_g=0$. No term in $\E\|\nabla\ln p\|^2$ appears: it would arise only if $\ln p$ were averaged under $p_A$ in place of $p$, and that difference is absorbed in $\KL(p_A\Vert p)$. Hence
+\begin{equation}
+ I_t=h_g(p)+\frac m2\ln\frac t\pi+\frac{\overline{\mathrm{Scal}}}{12t}-tD_t+O(t^{-2}).
+\end{equation} Since $D_t$ is continuous and decreasing for large $t$, every small $D$ equals some $D_t$ with $t=\frac m{2D}-\frac{\overline{\mathrm{Scal}}}{6m}+O(D)$, and substitution gives the upper bound in \eqref{eq:curv}.
+\bibliographystyle{IEEEtran}
+\bibliography{IEEEabrv,ref}
+\end{document}
