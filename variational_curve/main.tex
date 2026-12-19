@@ -13,74 +13,74 @@
 \newcommand{\KLb}{D_{\mathrm{KL},2}}
 \DeclareMathOperator{\Cov}{Cov}
 \DeclareMathOperator{\tr}{tr}
-\title{A Variational Framework for\\Semantic Coding Geometry}
+\title{A Variational Framework for Semantic Coding Geometry}
 \author{
     Fan Gao$^{\orcidlink{0009-0008-3009-9124}}$,~\IEEEmembership{Graduate Student Member,~IEEE},
   Youzheng Wang$^{\orcidlink{0000-0001-9497-9640}}$,~\IEEEmembership{Member,~IEEE},
-  Zhijin Qin$^{\orcidlink{0000-0002-8507-3975}}$,~\IEEEmembership{Senior Member,~IEEE},
+%   Zhijin Qin$^{\orcidlink{0000-0002-8507-3975}}$,~\IEEEmembership{Senior Member,~IEEE},
   and Xiaoming Tao$^{\orcidlink{0000-0002-8763-9338}}$,~\IEEEmembership{Fellow,~IEEE}
   \thanks{
-    This work was supported by the National Natural Science Foundation of China under Grants 62595731, 62293484, and 62621006, and in part by the Program of Jiangsu Province under Grant NTACT-2024-Z-001.
+    This work was supported by the National Natural Science Foundation of China under Grants 62595731 and in part by the Program of Jiangsu Province under Grant NTACT-2024-Z-001.
 
-    Fan Gao, Youzheng Wang, Zhijin Qin, and Xiaoming Tao are with the State Key Laboratory of Space Network and Communications, BNRist, and with the Department of Electronic Engineering, Tsinghua University, Beijing 100084, China. Xiaoming Tao is also with the School of Computer Science and Technology, Xinjiang University, \"Ur\"umqi 830046, China (e-mail: gaof23@mails.tsinghua.edu.cn; \{yzhwang, qinzhijin, taoxm\}@tsinghua.edu.cn).
+    Fan Gao, Youzheng Wang, and Xiaoming Tao are with the State Key Laboratory of Space Network and Communications, BNRist, and with the Department of Electronic Engineering, Tsinghua University, Beijing 100084, China. Xiaoming Tao is also with the School of Computer Science and Technology, Xinjiang University, \"Ur\"umqi 830046, China (e-mail: gaof23@mails.tsinghua.edu.cn; \{yzhwang, taoxm\}@tsinghua.edu.cn).
   }
 }
 \begin{document}
 \maketitle
 \begin{abstract}
-A semantic encoder may select reproductions using distances that differ from the receiver's task metric. How much additional rate does this mismatch require? For Gibbs encoders at fixed semantic distortion, we decompose the high-resolution excess rate into directional and spatial scale penalties. An input-dependent temperature eliminates the scale penalty but cannot correct directional mismatch. The decomposition yields a training objective that requires neither anchors nor a channel model. On CIFAR-100 and ImageNet features, this objective reduces received distortion by 21.5\% on average relative to a multiscale baseline across 32 noisy six-symbol settings.
+In rate-constrained semantic communication, a transmitter maps a semantic manifold onto a coding surface whose induced metric may differ from the receiver's task metric. For Gibbs soft-quantization test channels at fixed semantic distortion, we express the high-resolution excess rate as a variational coding-surface functional split into directional and spatial scale penalties. Side-information-free local temperature control removes scale mismatch, whereas removing directional waste requires variational surface reshaping. The resulting anchor-free, channel-agnostic objective cuts received distortion by 21.5\% on average over a multiscale baseline across 32 noisy six-symbol settings on CIFAR-100 and ImageNet features.
 \end{abstract}
 \begin{IEEEkeywords}
-Semantic communication, rate--distortion theory, Riemannian geometry, manifold learning, Gibbs encoding.
+Semantic communication, rate--distortion theory, variational coding surface, Riemannian geometry, Gibbs test channel.
 \end{IEEEkeywords}
 
 \section{Introduction}
-\IEEEPARstart{T}{wo} equally small changes to an image feature can have very different consequences for a receiver: one may reverse a classification decision while the other barely changes the posterior. A Gibbs encoder favors reproductions close to the input in a learned embedding. If its distances treat the two changes alike, sharpening the encoder suppresses both. How much resolution does it waste on the insensitive direction?
+\IEEEPARstart{I}{n} rate-constrained semantic communication, a transmitter maps semantic features onto finite symbols to preserve receiver task fidelity. Under a separated architecture, the receiver uses a task metric $g$, while a learned encoder embeds the manifold onto a coding surface with induced metric $h$. When $h$ treats task-sensitive and insensitive changes alike, sharpening a Gibbs soft-quantization encoder wastes resolution on irrelevant directions. How much excess rate does this mismatch cost at fixed distortion, and how should the coding surface be optimized variationally?
 
-A simple example separates two ways to improve the encoder. Stretching one arc of a circle and compressing another changes the resolution available along the circle. The encoder can compensate locally by adjusting its temperature. Now append an undistorted circular coordinate. The same adjustment changes the resolution along both axes, even though only one needs correction.
+A simple example separates two remedies. Stretching one arc of a circle and compressing another causes cross-sample scale mismatch, which transmitter-side local temperature control removes without receiver side information. Appending an undistorted circular coordinate makes scalar control rescale both axes together, leaving intra-sample directional rate waste that only variational surface deformation can eliminate.
 
 \subsection{Related work}
-In task-oriented communication, the receiver determines which errors matter~\cite{gunduz2023beyond,liu2022indirect}. Wheeler and Natarajan~\cite{wheeler2025meaningful} relate semantic and functional distortion through their discrepancy. We fix a single semantic cost and ask how the encoder's choice of distances affects the rate needed to meet it. A change of coordinates alone preserves the rate--distortion function when the cost is transported with it~\cite{cover2006elements}. Here the embedding restricts the encoder's conditional law.
+In task-oriented communication, the receiver dictates which errors matter~\cite{gunduz2023beyond,liu2022indirect}. Wheeler and Natarajan~\cite{wheeler2025meaningful} link semantic and functional distortion via their discrepancy. Here we fix one semantic cost and quantify how coding-surface mismatch inflates rate. Coordinate changes preserve the rate--distortion function when the cost is transported~\cite{cover2006elements}, whereas fixing an embedding restricts the test-channel law.
 
-High-resolution companding adapts coordinates to local costs~\cite{linder1999high,linder1999companding,gray1998quantization}, and isometric autoencoders seek distance-preserving embeddings~\cite{kato,braunsmann}. Metric similarity analysis (MSA) compares local shapes independently of scale~\cite{cayco2026msa}. Such invariance is useful for comparing representations, but a change of scale across inputs can cost rate when a single temperature serves the entire source.
+High-resolution companding adapts coordinates to local costs~\cite{linder1999high,linder1999companding,gray1998quantization}, and isometric autoencoders seek distance-preserving embeddings~\cite{kato,braunsmann}. Metric similarity analysis (MSA) compares shapes independently of scale~\cite{cayco2026msa}, but spatial scale variation still costs rate under a single global temperature.
 
 \subsection{Contributions}
 \begin{itemize}
-\item We derive the high-resolution excess rate of a Gibbs encoder with a prescribed embedding as the sum of a directional and a spatial scale penalty. An input-dependent temperature removes the scale penalty exactly but leaves the directional one.
-\item We bound the directional penalty by the source-averaged spectral roundness of the coding metric, with equality in two dimensions, and compute the first variation of the single-temperature penalty with respect to the embedding.
-\item We turn the penalty into a training objective that needs neither anchors nor a channel model. On CIFAR-100 and ImageNet features it lowers received distortion relative to a multiscale baseline in all 32 noisy six-symbol settings, by 21.5\% on average.
+\item We express the high-resolution excess rate of a Gibbs test channel as a coding-surface functional split into directional waste and scale mismatch; side-information-free local temperature removes only the latter.
+\item We bound directional bit overhead by spectral roundness (exact in 2-D) and derive the functional's first variation.
+\item We turn this functional into an anchor-free, channel-agnostic objective lowering received distortion by 21.5\% on average over a multiscale baseline across 32 noisy six-symbol settings.
 \end{itemize}
 
 \section{System Model and Problem Formulation}
 \begin{figure}[t]\centering
 \includegraphics[width=\columnwidth]{figures/system_model.pdf}
-\caption{The embedding sets the Gibbs law at fixed semantic cost. The lower row shows the separate finite-codebook test, where hard decisions determine the received distortion.}
+\caption{Variational coding-surface optimization. Top: $F(\M)$ induces $h$ and shapes the Gibbs test channel at fixed semantic cost. Bottom: six-symbol BPSK link validation with hard detection.}
 \label{fig:system}\end{figure}
-\subsection{Semantic fidelity and coding geometry}
-Let $U$ have continuous positive density $p$ relative to the volume $V_g$ of a smooth metric $g$ on a compact, boundaryless $m$-manifold $\M$ (Fig.~\ref{fig:system}). The continuous cost $\delta(u,v)$ is positive off the diagonal and equals $d_g^2(u,v)+O(d_g^3(u,v))$ uniformly near it. Reproductions $V$ lie on $\M$. Write $H_g=-\E\ln p(U)$ and use nats in the analysis. Define
+\subsection{Semantic fidelity, coding surface, and test channel}
+Let semantic source $U$ have continuous positive density $p$ relative to the volume $V_g$ of a smooth task metric $g$ on a compact, boundaryless $m$-manifold $\M$ (Fig.~\ref{fig:system}). The continuous cost $\delta(u,v)$ is positive off the diagonal and equals $d_g^2(u,v)+O(d_g^3(u,v))$ uniformly near it. Reproductions $V$ lie on $\M$. With $H_g=-\E\ln p(U)$ in nats,
 \begin{equation}
  R_g(D)=\inf_{\E\delta(U,V)\le D}I(U;V).
 \end{equation}
-We vary a smooth embedding $F:\M\to\mathbb R^k$. It induces the metric $h=J_F^\top J_F$ on $\M$ and squared chord cost $c(u,v)=\|F(u)-F(v)\|^2$. For a fixed smooth function $t>0$, consider the encoder
+The transmitter embeds $\M$ onto a smooth coding surface $F(\M)\subset\mathbb R^k$, inducing metric $h=J_F^\top J_F$ (which shapes quantization cells) and chord cost $c(u,v)=\|F(u)-F(v)\|^2$. For smooth $t>0$, the Gibbs soft-quantization test channel is
 \begin{equation}
  W_s(dv|u)=\frac{\mu(v)e^{-s t(u)c(u,v)}}{Z_s(u)}\,dV_h(v),\quad s>0.
  \label{eq:kernel}
 \end{equation}
-Here $Z_s$ normalizes each row. The prior $\mu$ ranges over a nonempty class of probability densities with a common positive lower bound and bounded $C^1$ norm. The local inverse temperature is $s\,t(u)$, with global control corresponding to $t=1$. The receiver need not know $t(u)$.
+Here $Z_s$ normalizes each row, and $\mu$ ranges over densities with a common positive lower bound and bounded $C^1$ norm. The inverse temperature $s\,t(u)$ acts as side-information-free local rate control ($t=1$ for global control).
 
-\subsection{Excess rate at fixed fidelity}
-Let $R_{F,t}(D)$ be the infimum of $I(U;V)$ over $s,\mu$ in~\eqref{eq:kernel} subject to $\E\delta(U,V)\le D$. We study
+\subsection{Excess-rate functional and fixed digital interface}
+Let $R_{F,t}(D)$ be the infimum of $I(U;V)$ over $s,\mu$ in~\eqref{eq:kernel} subject to $\E\delta(U,V)\le D$, and define the excess rate
 \begin{equation}
  \Delta R(F,t;D)=R_{F,t}(D)-R_g(D)\ge 0.
  \label{eq:delta}
 \end{equation}
-Both terms use the receiver's cost. Only the first restricts how the encoder selects reproductions. We seek the leading penalty as $D$ decreases and ask which part can be removed with $F$ fixed.
+Both terms use the receiver's cost; only $R_{F,t}(D)$ restricts the test channel to $F(\M)$. We analyze $\Delta R$ as $D\downarrow 0$ to obtain a variational coding-surface functional and validate the resulting encoder over a fixed six-symbol BPSK digital interface (Section~\ref{sec:digital}).
 
-\section{Rate Penalty of Geometric Mismatch}
-\subsection{Directional and spatial scale penalties}
-Let $\lambda_i(u)$ be the eigenvalues of $h^{-1}g$ and $a(u)=m^{-1}\sum_i\lambda_i(u)$. These eigenvalues measure the semantic cost of a unit displacement along the principal directions of the coding metric.
+\section{Variational Rate-Penalty Functional}
+\subsection{Directional waste, scale mismatch, and variation}
+Let $\lambda_i(u)$ be the eigenvalues of $h^{-1}g$ and $a(u)=m^{-1}\sum_i\lambda_i(u)$, measuring semantic cost per unit displacement along the coding surface's principal axes.
 \begin{theorem}\label{thm:rate}
-For each fixed $F,t$, as $D\downarrow0$,
+For each fixed coding surface $F$ and local control profile $t$, as $D\downarrow0$,
 \begin{align}
  R_g(D)&=H_g-\frac m2\ln(2\pi eD/m)+o(1),\label{eq:rd}\\
  \Delta R(F,t;D)&=\Lambda_{\rm dir}+\Lambda_{\rm sc}(t)+o(1),\label{eq:pen}\\
@@ -112,19 +112,19 @@ For the output density relative to $V_h$, localization at $v$ replaces $t(u)$ by
 All errors are uniform over the stated density class by its common bounds. Any feasible sequence as $D\to0$ has $s\to\infty$, since bounded scales put uniformly positive mass away from the diagonal. Feasibility therefore requires $s\ge m\E(a/t)(1+o(1))/(2D)$. Continuity in $s$ yields equality asymptotically for any fixed admissible mass. Subtracting the conditional entropy, eliminating $s$ and adding and subtracting $(m/2)\E\ln a$ proves \eqref{eq:pen}. Arithmetic--geometric mean and strict concavity of the logarithm give the respective equality conditions.
 \end{IEEEproof}
 
-At a point, changing $t$ rescales the entire coding neighborhood and preserves all axis ratios. Choosing $t=a$ equalizes the leading conditional distortion across inputs and leaves exactly $\Lambda_{\rm dir}$ in the limit. In particular, if $h=w^2g$, then $t=w^{-2}$ removes the entire leading penalty. With a single temperature the design criterion is instead
+Theorem~\ref{thm:rate} separates \emph{cross-sample scale mismatch} $\Lambda_{\rm sc}(t)$ from \emph{intra-sample directional waste} $\Lambda_{\rm dir}$. Varying $t(u)$ isotropically rescales coding cells; setting $t=a$ equalizes leading conditional distortion across inputs and eliminates $\Lambda_{\rm sc}$ without side information, leaving $\Lambda_{\rm dir}$. If $h=w^2g$, $t=w^{-2}$ removes the entire leading penalty. At global temperature ($t=1$), optimizing the semantic manifold reduces to minimizing the coding-surface functional
 \begin{equation}
- \Lambda[F]=\Lambda_{\rm dir}+\Lambda_{\rm sc}(1).
+ \Lambda[F]=\Lambda_{\rm dir}+\Lambda_{\rm sc}(1),
 \end{equation}
-A constant rescaling of $F$ leaves this functional unchanged. To see how to vary the embedding, set $A=h^{-1}g$ and $b=\E a$. For a smooth family of embeddings $F_\epsilon$ through $F$, dots denoting derivatives at zero, the first variation is
+which is invariant to uniform rescaling of $F$. Setting $A=h^{-1}g$ and $b=\E a$, for a smooth deformation $F_\epsilon$ through $F$ (dots denoting derivatives at $\epsilon=0$), its first variation is
 \begin{equation}
  \dot\Lambda=\tfrac12\E\tr\!\left[(I_m-A/b)h^{-1}\dot h\right],
  \label{eq:variation}
 \end{equation}
-where $\dot h=J_{\dot F}^\top J_F+J_F^\top J_{\dot F}$. Indeed, $2\Lambda=m\ln b-\E\ln\det A$ and $\dot A=-h^{-1}\dot h A$. Smoothness and compactness justify differentiation under the expectation. Equation~\eqref{eq:variation} vanishes for uniform dilation, while the common $b$ couples variations at different points. This varies the limiting functional, not the asymptotic remainder in~\eqref{eq:pen}.
+where $\dot h=J_{\dot F}^\top J_F+J_F^\top J_{\dot F}$, since $2\Lambda=m\ln b-\E\ln\det A$ and $\dot A=-h^{-1}\dot h A$. Equation~\eqref{eq:variation} vanishes under uniform dilation while $b$ couples variations across inputs, giving the variational descent direction on the limiting functional rather than the $o(1)$ remainder in~\eqref{eq:pen}.
 
-\subsection{A spectral bound on the directional cost}\label{sec:round}
-Write $\tau(u)=\sqrt{\lambda_{\min}(u)/\lambda_{\max}(u)}$ for the local \emph{spectral roundness} of the coding metric: the two stretches describe the shortest and longest axes of a coding unit ball viewed in semantic coordinates. The source-weighted roundness deficit is
+\subsection{Spectral roundness bound on directional bits}\label{sec:round}
+To bound directional rate waste from local cell shape, write $\tau(u)=\sqrt{\lambda_{\min}(u)/\lambda_{\max}(u)}$ for the local \emph{spectral roundness} of the coding surface: the shortest and longest axes of a coding unit ball in semantic coordinates. The source-weighted roundness deficit is
 \begin{equation}
  d_P(g,h)=\E[1-\tau(U)] .\label{eq:round}
 \end{equation}
@@ -148,16 +148,16 @@ It is minimized at $z=2/(\tau+\tau^{-1})$, giving $f(\tau)\ln 2$. In dimension t
 
 Thus averaging $f(\tau)$ in two dimensions gives the exact direction cost. Transforming the mean roundness gives a strict lower bound whenever $\tau$ varies.
 
-\subsection{Allocating stretch across directions}
-Suppose $r$ task-sensitive eigenvalues remain fixed and the other $m-r$ equal $\nu=\eta/\varepsilon^2$, with fidelity weight $\eta$ and coding stretch $\varepsilon$. For $\bar\lambda=r^{-1}\E\sum_{i\le r}\lambda_i$, $0<r<m$, the defect depends on $\nu$ through
+\subsection{Optimal stretch allocation across subspaces}
+Allocating coding stretch across task-sensitive and insensitive subspaces, suppose $r$ task-sensitive eigenvalues remain fixed and the other $m-r$ equal $\nu=\eta/\varepsilon^2$, with fidelity weight $\eta$ and stretch $\varepsilon$. For $\bar\lambda=r^{-1}\E\sum_{i\le r}\lambda_i$, $0<r<m$, the defect depends on $\nu$ through
 \begin{equation}
  \frac m2\ln\frac{r\bar\lambda+(m-r)\nu}{m}
  -\frac{m-r}{2}\ln\nu.
 \end{equation}
 Its derivative has the sign of $\nu-\bar\lambda$, so $\varepsilon^2=\eta/\bar\lambda$ is optimal.
 
-\section{Rate--Distortion Guided Geometry Learning}\label{sec:digital}
-\subsection{Estimating the two metrics on image features}
+\section{Variational Coding-Surface Optimization}\label{sec:digital}
+\subsection{Estimating task and coding metrics on features}
 Let $x$ be a unit feature vector and $q(x)$ a positive task posterior. We use the semantic coordinate
 \begin{equation}
  z(x)=(2\sqrt{q(x)},\sqrt{2\eta}\,x).
@@ -170,8 +170,8 @@ We fit $F$ to this reference using local tangent estimates. For each feature, fi
 \end{equation}
 We use centered differences of step $10^{-3}$ for $z$ and analytic derivatives for $F$. Whitening $G$ by Cholesky factorization and inverting the eigenvalues of the whitened $H$ gives the generalized eigenvalues of $(G,H)$. We require positive spectra.
 
-\subsection{Training objectives}
-We fit $F$ with the task head fixed. To isolate which part of $\Lambda[F]$ matters, we compare three objectives. With $\langle\cdot\rangle$ denoting a batch mean, the extreme directions alone give
+\subsection{Variational training objectives}
+We optimize the coding surface $F$ with the task head fixed. To isolate which component of the variational functional $\Lambda[F]$ drives communication gains, we compare three objectives. With $\langle\cdot\rangle$ denoting a batch mean, optimizing extreme-axis roundness alone gives
 \begin{equation}
  L_{\rm rnd}=\langle 1-\tau\rangle .
 \end{equation}
@@ -182,9 +182,9 @@ Using all four directions gives the directional term (Direction) or the full fun
  L_{\rm dir}&=2\langle\ln a\rangle-\langle\ell\rangle,\nonumber\\*
  L_{\rm full}&=2\ln\langle a\rangle-\langle\ell\rangle.\label{eq:losses}
 \end{align}
-Thus Full adds only the empirical scale penalty to Direction. With $m=4$ on the tangent slice, $L_{\rm full}$ is the empirical form of $\Lambda[F]$, so its gradient with respect to $F$ is a batch estimate of the first variation~\eqref{eq:variation} on that slice. Round instead replaces the full directional spectrum by the extreme axes. We pool all test examples before evaluating the outer logarithm. Fitting requires neither anchors nor a channel model; transmission applies $F$ without the task head.
+Thus Full adds only the empirical scale penalty to Direction. With $m=4$ on the tangent slice, $L_{\rm full}$ is the empirical form of $\Lambda[F]$, so its gradient estimates the surface first variation~\eqref{eq:variation}; Round uses only extreme axes. We pool test examples before the outer logarithm. Training is channel-agnostic and anchor-free, and transmission applies $F$ without the task head.
 
-\subsection{Information, payload and distortion}
+\subsection{Fixed digital interface and received distortion}
 For $M=64$ shared anchors $x_j$ let $C_{ij}=\|z(x_i)-z(x_j)\|^2$. For uniform masses, $W_{ij}\propto e^{-s\|F(x_i)-F(x_j)\|^2}$ within each row. The empirical information in bits is
 \begin{equation}
  I_2=\frac1N\sum_{ij}W_{ij}\log_2\frac{W_{ij}}{\bar W_j},
@@ -197,9 +197,9 @@ where $N$ is the number of images and $\bar W_j=N^{-1}\sum_iW_{ij}$. Each image 
 For natural binary labels at Hamming distance $b$, $P_{ij}=\E[e^b(1-e)^{6-b}]$ with $e=Q(\sqrt{2\gamma G_c})$ and symbol SNR $\gamma$. The power gain $G_c$ equals one in additive white Gaussian noise (AWGN). Under coherent Rayleigh fading it is unit exponential and shared by the six symbols. Numerical integration over $G_c$ accounts for dependence between bit errors. Setting $P$ to the identity gives the clean distortion.
 
 \section{Numerical Results}\label{sec:exp}
-Theorem~\ref{thm:rate} compares rates at fixed distortion. We first check that prediction on dense grids. For finite links we instead match validation information and measure distortion after detection.
+We verify Theorem~\ref{thm:rate}'s decomposition on dense manifolds at matched distortion, then validate variational surface optimization over noisy six-symbol links at matched validation information.
 
-\subsection{Can local temperature replace a change of geometry?}
+\subsection{Local control vs. surface reshaping}
 Map a uniform angle $\theta$ to $\psi(\theta)=\theta+0.5\sin\theta$ on the unit circle. For the torus append an independent uniform angle $\phi$ unchanged. Fidelity uses squared shortest angular distances, coding uses squared chords. With $w=\psi'$, the spectra are $w^{-2}$ and $(w^{-2},1)$, respectively.
 
 \begin{figure}[t]\centering
@@ -211,7 +211,7 @@ On 720 points per angle we match $D$ to within $10^{-10}$, using additive Gibbs 
 
 At $D=0.003$, local control reduces the excess from 0.2111 to 0.0013 bit on the circle (Fig.~\ref{fig:rate}). With the second coordinate present, it reduces the excess from 0.2445 to 0.1049 bit. This residual agrees with the predicted directional cost of 0.1042 bit. Averaging roundness before applying $f$ would predict only the lower bound of 0.0729 bit. The unchanged second coordinate makes the first coordinate's speed a directional mismatch.
 
-\subsection{Changing the embedding}
+\subsection{Variational reshaping of the coding surface}
 To vary the directional penalty independently of the circle's speed, let the task posterior depend only on $\theta$ through $q_i=1/3+0.2\cos(\theta-2\pi i/3)$, $i=0,1,2$. With $\eta=0.01$ the local metric of posterior KL plus $\eta$ times squared angular error is $\operatorname{diag}(b,\eta)$, where $b=\eta+\tfrac12\sum_i(q_i')^2/q_i$. A unit product encoder gives eigenvalues $(b,\eta)$. Rescaling the second radius to $\sqrt{\eta/\E b}$ replaces $\eta$ by $\E b$ in this spectrum.
 
 \begin{table}[t]\centering
@@ -226,7 +226,7 @@ Rescaled task torus &0.0828&0.0054&0.0070&0.0066&0.0136\\\bottomrule
 
 Rescaling saves 0.8553 bit on the task torus (Table~\ref{tab:bound}). On the circle, perfect roundness coexists with a 0.2112-bit scale penalty.
 
-\subsection{Which geometric costs decrease on image features?}
+\subsection{Variational functional gains on real image features}
 We use frozen SEMASIA features from ResNet-18 and MobileNetV3-Small \cite{semasia}. CIFAR-100 uses its 20 coarse labels. For ImageNet-1K we group class indices by integer division by 50. Fitting, temperature calibration, scale selection and testing use disjoint sets of sizes $(8192,2048,2048,10000)$ on CIFAR-100 and $(10000,5000,5000,20000)$ on ImageNet. The latter split is class-stratified within the validation set. We fit multinomial logistic regression ($C=10$), calibrate its temperature by log loss and fix $\eta=0.05$.
 
 All learned encoders add a width-128 GELU residual network to a 16-dimensional principal component analysis (PCA) projection scaled to preserve total fitting energy. The last layer starts at zero. Each model uses Adam for 3000 steps with learning rate 0.002, batch size 256 and seeds 1115--1117. The first 64 fitting features serve as anchors. For each model we solve $I_2=4$ bits on validation and freeze $s$ for testing.
@@ -243,7 +243,7 @@ ImageNet, M & 0.382 / 0.522 & 0.417 / 0.584 & 0.504 / 0.198\\\bottomrule
 
 Full lowers the total defect in every row of Table~\ref{tab:geo} (three-seed means). On CIFAR-100 ResNet-18, compared with Direction, it adds 0.264 bit of directional cost but saves 0.984 bit of scale cost. Round stays within 0.04 bit of Direction in directional cost throughout.
 
-\subsection{Received distortion at six symbols per image}
+\subsection{Digital link validation at six BPSK symbols}
 We compare two anchor-aware baselines. The multiscale geometry baseline (Grid) cycles through 24 logarithmically spaced $s$ values from 0.3 to 300. For each row it minimizes
 \begin{equation}
  D_{\rm KL}(W_i\Vert U_{64})+s\,W_i C_i^\top ,
@@ -285,7 +285,7 @@ Does the scale penalty help at finite resolution? Relative to Direction, Full re
 If the transmitter can run the task head, direct projection is a strong alternative. At 10 dB AWGN on CIFAR-100, PCA on $z$ gives 1.275 and 1.359 on R and M; unprojected $z$ gives 1.136 and 1.214 (3.983--4.022 test bits).
 
 \section{Conclusion}
-At fixed semantic fidelity, local temperature control can correct uneven resolution across inputs. Changing the relative resolution of different directions requires changing the embedding. The resulting rate criterion improves on multiscale training across both tested digital channels. How the scale penalty interacts with the feature representation at finite resolution remains to be studied.
+At fixed semantic fidelity, side-information-free local temperature control removes cross-sample scale mismatch, while removing intra-sample directional waste requires variational coding-surface reshaping. The resulting anchor-free, channel-agnostic functional lowers received distortion over noisy six-symbol BPSK links relative to multiscale training; how scale penalties interact with finite-resolution features remains for future work.
 \bibliographystyle{IEEEtran}
 \bibliography{IEEEabrv,ref}
 \end{document}

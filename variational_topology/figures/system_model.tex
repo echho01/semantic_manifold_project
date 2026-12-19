@@ -15,9 +15,9 @@
   ring/.style={circle, draw=black, line width=0.55pt, fill=white, inner sep=0pt, minimum size=5.4pt}
 ]
 % top row: fixed interface, only the index vector varies
-\node[box] (A) at (0.99,0) {Source\\$z_1,\ldots,z_n$};
-\node[box] (B) at (3.21,0) {Select $j$\\$D(j)\le(1+\rho)D_0$};
-\node[box] (C) at (5.43,0) {Digital link\\$P(\hat j\mid j)$};
+\node[box] (A) at (0.99,0) {Semantic block\\$z_1,\ldots,z_n$};
+\node[box] (B) at (3.21,0) {Joint select $j$\\$D(j)\le(1+\rho)D_0$};
+\node[box] (C) at (5.43,0) {Fixed digital link\\$P(\hat j\mid j)$};
 \node[box] (D) at (7.65,0) {Reconstruct\\$u_{\hat j_1},\ldots,u_{\hat j_n}$};
 \draw[arr] (A) -- (B);
 \draw[arr] (B) -- (C);
