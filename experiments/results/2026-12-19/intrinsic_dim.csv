@@ -1,0 +1,5 @@
+dataset,model,n_test,ambient_dim,twonn_mle,twonn_reg90,lb_k10_mg,lb_k20_mg,lb_k32_mg,lb_k20_mean,local_pca_pr,local_pca_d90,global_pca_pr,global_pca_d90
+cifar100,resnet18.a1_in1k,10000,512,20.99,25.47,22.17,21.31,20.68,25.6,26.35,39.95,48.41,232
+cifar100,mobilenetv3_small_100.lamb_in1k,10000,1024,18.54,22.83,20.8,20.67,20.39,24.91,26.29,39.08,81.63,341
+imagenet-1k,resnet18.a1_in1k,20000,512,18.67,19.22,12.46,10.25,10.82,16.96,22.06,38.54,112.75,322
+imagenet-1k,mobilenetv3_small_100.lamb_in1k,20000,1024,22.54,23.81,20.61,19.94,20.07,25.14,31.72,43.69,237.41,617

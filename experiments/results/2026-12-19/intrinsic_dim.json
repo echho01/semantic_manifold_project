@@ -1,0 +1,154 @@
+{
+  "cifar100__resnet18.a1_in1k": {
+    "dataset": "cifar100",
+    "model": "resnet18.a1_in1k",
+    "n_test": 10000,
+    "ambient_dim": 512,
+    "twonn": {
+      "mle": 20.985256336318635,
+      "reg90": 25.46644346220708,
+      "valid_fraction": 0.9998
+    },
+    "levina_bickel": {
+      "10": {
+        "mle_mean": 28.512206341207047,
+        "mle_median": 26.11554862090614,
+        "harmonic_mg": 22.170860454678614
+      },
+      "20": {
+        "mle_mean": 25.604358680336826,
+        "mle_median": 24.590823940739305,
+        "harmonic_mg": 21.31035405006336
+      },
+      "32": {
+        "mle_mean": 24.278495220769656,
+        "mle_median": 23.73808743550213,
+        "harmonic_mg": 20.679273964112394
+      }
+    },
+    "pca": {
+      "global_participation_rank": 48.408119201660156,
+      "global_dim_90": 232,
+      "global_dim_95": 325,
+      "local_k": 64,
+      "local_participation_rank_mean": 26.354936599731445,
+      "local_participation_rank_median": 26.831819534301758,
+      "local_dim_90_mean": 39.95361328125,
+      "local_dim_95_mean": 48.8916015625
+    }
+  },
+  "cifar100__mobilenetv3_small_100.lamb_in1k": {
+    "dataset": "cifar100",
+    "model": "mobilenetv3_small_100.lamb_in1k",
+    "n_test": 10000,
+    "ambient_dim": 1024,
+    "twonn": {
+      "mle": 18.540213424295292,
+      "reg90": 22.827811125794913,
+      "valid_fraction": 0.9995
+    },
+    "levina_bickel": {
+      "10": {
+        "mle_mean": 27.215322077410768,
+        "mle_median": 24.64439196024447,
+        "harmonic_mg": 20.796212038068774
+      },
+      "20": {
+        "mle_mean": 24.91217355624529,
+        "mle_median": 23.705283003910573,
+        "harmonic_mg": 20.670886796354395
+      },
+      "32": {
+        "mle_mean": 23.866344627638608,
+        "mle_median": 22.989926486133356,
+        "harmonic_mg": 20.38771300563368
+      }
+    },
+    "pca": {
+      "global_participation_rank": 81.63282012939453,
+      "global_dim_90": 341,
+      "global_dim_95": 530,
+      "local_k": 64,
+      "local_participation_rank_mean": 26.294883728027344,
+      "local_participation_rank_median": 26.63477325439453,
+      "local_dim_90_mean": 39.08154296875,
+      "local_dim_95_mean": 48.08251953125
+    }
+  },
+  "imagenet-1k__resnet18.a1_in1k": {
+    "dataset": "imagenet-1k",
+    "model": "resnet18.a1_in1k",
+    "n_test": 20000,
+    "ambient_dim": 512,
+    "twonn": {
+      "mle": 18.671424468357394,
+      "reg90": 19.219461939047903,
+      "valid_fraction": 0.9995
+    },
+    "levina_bickel": {
+      "10": {
+        "mle_mean": 19.51519738931244,
+        "mle_median": 16.326232399304324,
+        "harmonic_mg": 12.457870162267238
+      },
+      "20": {
+        "mle_mean": 16.962083729053365,
+        "mle_median": 14.676596100216933,
+        "harmonic_mg": 10.252022989665138
+      },
+      "32": {
+        "mle_mean": 16.394941029844563,
+        "mle_median": 14.23930541400459,
+        "harmonic_mg": 10.820554482817176
+      }
+    },
+    "pca": {
+      "global_participation_rank": 112.75232696533203,
+      "global_dim_90": 322,
+      "global_dim_95": 400,
+      "local_k": 64,
+      "local_participation_rank_mean": 22.062835693359375,
+      "local_participation_rank_median": 21.271831512451172,
+      "local_dim_90_mean": 38.541015625,
+      "local_dim_95_mean": 47.66259765625
+    }
+  },
+  "imagenet-1k__mobilenetv3_small_100.lamb_in1k": {
+    "dataset": "imagenet-1k",
+    "model": "mobilenetv3_small_100.lamb_in1k",
+    "n_test": 20000,
+    "ambient_dim": 1024,
+    "twonn": {
+      "mle": 22.542016685971134,
+      "reg90": 23.809583697963994,
+      "valid_fraction": 0.99945
+    },
+    "levina_bickel": {
+      "10": {
+        "mle_mean": 27.35223569757756,
+        "mle_median": 24.216522063340825,
+        "harmonic_mg": 20.60822077060413
+      },
+      "20": {
+        "mle_mean": 25.136451593649987,
+        "mle_median": 23.66483318617229,
+        "harmonic_mg": 19.93936616501716
+      },
+      "32": {
+        "mle_mean": 24.47124367079139,
+        "mle_median": 23.478613793625104,
+        "harmonic_mg": 20.074098349000284
+      }
+    },
+    "pca": {
+      "global_participation_rank": 237.41116333007812,
+      "global_dim_90": 617,
+      "global_dim_95": 781,
+      "local_k": 64,
+      "local_participation_rank_mean": 31.722688674926758,
+      "local_participation_rank_median": 32.11267852783203,
+      "local_dim_90_mean": 43.68896484375,
+      "local_dim_95_mean": 51.7529296875
+    }
+  }
+}

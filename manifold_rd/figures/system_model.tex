@@ -1,0 +1,65 @@
+\documentclass[border=2pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext}
+\usepackage{newtxmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm,
+  blk/.style={draw=black, line width=0.6pt, rounded corners=1.5pt, fill=white,
+    minimum width=2.45cm, minimum height=1.08cm, align=center, inner sep=2.5pt,
+    font=\fontsize{7.3}{8.6}\selectfont},
+  kbox/.style={draw=black!80, line width=0.55pt, rounded corners=1.5pt, fill=black!4,
+    minimum width=4.3cm, minimum height=0.84cm, align=center, inner sep=2.5pt,
+    font=\fontsize{7.1}{8.3}\selectfont},
+  lossbox/.style={draw=black!45, dashed, line width=0.45pt, rounded corners=1pt, fill=black!2,
+    minimum height=0.56cm, align=center, inner sep=2pt,
+    font=\fontsize{6.6}{7.6}\selectfont},
+  arr/.style={-{Latex[length=1.7mm,width=1.15mm]}, line width=0.65pt},
+  darr/.style={-{Latex[length=1.5mm,width=1.05mm]}, line width=0.55pt, dashed, draw=black!75},
+  lab/.style={font=\fontsize{7.0}{8.0}\selectfont, inner sep=1.5pt}
+]
+% --- Main Markov chain (middle row, y = 0) ---
+\node[blk, minimum width=1.85cm] (src) at (0.0, 0) {\textbf{Sensor}\\[1pt]Task $Y_t$, obs.\ $X$};
+\node[blk] (enc) at (3.25, 0) {\textbf{Reference Model} $E_0$\\[1pt]$U\!\in\!\mathcal{M}_c\subset\mathbb{R}^d$\\[0.5pt]metric $g_c$, law $\mu_c$};
+\node[blk] (cod) at (6.75, 0) {\textbf{Semantic Coder}\\[1pt]Message $J$\\[0.5pt]rate $R_\delta(D\mid C)$};
+\node[blk, minimum width=1.95cm] (ch) at (9.95, 0) {\textbf{Digital Link}\\[1pt]Channel output $V$};
+\node[blk, minimum width=2.95cm] (dec) at (13.45, 0) {\textbf{Semantic Receiver} $B$\\[1pt]Predictive: $B\!\in\!\Delta$\\[0.5pt]Object: $B\!\in\!\mathcal{S}_c\!=\!q(\mathcal{M}_c,c)$};
+
+% Main arrows
+\draw[arr] (src.east) -- (enc.west) node[midway,above=1.5pt,lab] {$X$};
+\draw[arr] (enc.east) -- (cod.west) node[midway,above=1.5pt,lab] {$U$};
+\draw[arr] (cod.east) -- (ch.west) node[midway,above=1.5pt,lab] {$J$};
+\draw[arr] (ch.east) -- (dec.west) node[midway,above=1.5pt,lab] {$V$};
+
+% --- Shared Knowledge Base (top row, y = 1.72) ---
+\node[kbox, minimum width=5.65cm] (kp) at (3.25, 1.72) {\textbf{Parametric Knowledge} $\theta$ ($I(U;\theta)=0$)\\[1pt]Frozen backbone $E_0$, head $q$, anchors $\Rightarrow(\mathcal{M}_c,g_c,\mu_c)$};
+\node[kbox, minimum width=6.15cm] (ks) at (10.55, 1.72) {\textbf{Situational Knowledge} $K$ (context $C=(K,t)$)\\[1pt]Shared side info $I(U;K)$; reshapes $\mu_k$, $g_k$, $\mathcal{M}_k$};
+
+% Outer box for KB
+\node[draw=black!65, dotted, line width=0.55pt, rounded corners=2pt, inner sep=3.5pt,
+      fit=(kp)(ks), label={[font=\fontsize{7.2}{8.0}\selectfont, yshift=-1pt]above:\textbf{Shared Knowledge Base} $\mathcal{K}=(\theta,K)$}] (kb) {};
+
+% Context distribution arrows (routed cleanly without crossing boxes)
+\draw[darr] (kp.south) -- ++(0,-0.28) -| (enc.north);
+\draw[darr] (kp.south) -- ++(0,-0.28) -| ($(dec.north)+(-0.55,0)$);
+\draw[darr] (ks.south) -- ++(0,-0.16) -| (cod.north);
+\draw[darr] (ks.south) -- ++(0,-0.16) -| ($(dec.north)+(0.55,0)$);
+
+% --- Five-term Loss Budget (bottom row, y = -1.48) ---
+\node[lossbox, minimum width=2.25cm] (l1) at (0.00, -1.48) {\textbf{(1) Bayes Floor}\\[0.5pt]$H_2(Y_t\mid X,C)$};
+\node[lossbox, minimum width=2.45cm] (l2) at (3.25, -1.48) {\textbf{(2) Representation}\\[0.5pt]$I_2(Y_t;X\mid U,C)$};
+\node[lossbox, minimum width=2.55cm] (l3) at (6.75, -1.48) {\textbf{(3) Source Coding}\\[0.5pt]$I_2(Y_t;U\mid J,C)$};
+\node[lossbox, minimum width=2.35cm] (l4) at (9.95, -1.48) {\textbf{(4) Channel Loss}\\[0.5pt]$I_2(Y_t;J\mid V,C)$};
+\node[lossbox, minimum width=2.95cm] (l5) at (13.45, -1.48) {\textbf{(5) Decoder / Object}\\[0.5pt]$\mathbb{E}D_{\mathrm{KL},2}(m_V\Vert B)$};
+
+\draw[draw=black!50, line width=0.45pt] (src.south) -- (l1.north);
+\draw[draw=black!50, line width=0.45pt] (enc.south) -- (l2.north);
+\draw[draw=black!50, line width=0.45pt] (cod.south) -- (l3.north);
+\draw[draw=black!50, line width=0.45pt] (ch.south) -- (l4.north);
+\draw[draw=black!50, line width=0.45pt] (dec.south) -- (l5.north);
+
+% Bracket label below loss budget
+\node[font=\fontsize{7.1}{8.0}\selectfont, text=black!85] at (6.82, -2.14) {Exact five-term expected task log-loss decomposition (Theorem~4): $\mathbb{E}[-\log_2 B(Y_t)] = (1)+(2)+(3)+(4)+(5)$};
+\end{tikzpicture}
+\end{document}

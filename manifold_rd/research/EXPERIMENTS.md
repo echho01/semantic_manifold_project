@@ -180,3 +180,17 @@ python rank_cifar100.py --data data/semasia --source 8192 --partitions 2 --devic
 ~~~
 
 主稿表号与行：`tab:joint`；单元测试 `Framework.test_joint_knowledge_task_gain`。
+
+## 2026-12-19 A800 真实特征补充实验与 IoT-J 可视化升级
+
+在 A800 双卡（`/home/Users/gf/Projects/semantic_manifold_project`，环境 `miniforge3/envs/t241`）上补齐了工作一原结论中尚未在真实预训练表征上验证的两类实验，结果保存在 `experiments/results/2026-12-19/`：
+
+1. **真实预训练表征的内在维数与三层压缩层级（`experiments/intrinsic_dim.py`，主稿 `tab:idim` 与 `fig:realgeo`(a)）**：
+   - 使用与既有实验一致的 `feature_splits.load` 官方测试集（CIFAR-100 $n=10{,}000$，ImageNet-1K $n=20{,}000$，单位归一化），在 ResNet-18（$d=512$）与 MobileNetV3-Small（$d=1024$）上运行 TwoNN（90% 截尾回归与 MLE）、Levina–Bickel MLE（$k=10,20,32$，含 MacKay–Ghahramani 调和平均）及局部/全局 PCA 参与秩。
+   - 结果：四种组合的局部内在维数一致落在 $m\approx 19\text{–}32$（较环境维数下降 20–50 倍），而 ImageNet MobileNetV3-Small 的全局 PCA 参与秩高达 $237.4$（90% 方差需 617 维），直接实证了真实特征位于强弯曲低维流形上以及 $r\ll m\ll d$ 的三层维数层级。
+2. **真实低秩后验流形上的知识度量项、零参数贝叶斯更新与联合权重 $\eta$ 符号反转（`experiments/knowledge_metric_real.py` + `experiments/patch_km_nans.py`，主稿 `tab:kmetric` 与 `fig:realk`(a,b)）**：
+   - **Part A（Theorem 2(ii)，$r=1,2$，$n=10{,}000$ CIFAR-100 / $12{,}000$ ImageNet-1K）**：按真实类划分构造与任务 $Y$ 相关且保持全支撑的宏观上下文 $K\in\{0,1\}$，以 GPU 对偶认证 BA 检验四种度量机制：`Law only`、`Coarser`、`Finer` 以及零自由参数贝叶斯上下文更新 $\phi_K(q)_i=a_{K,i}q_i/Z_K(q)$（精确 Fisher–Rao Jacobian 行列式 $\frac12\mathbb E[\sum_i\log_2 a_{K,i}-c\log_2 Z_K(Q)]$，已由有限差分单测核验）。
+   - 结果：$r=1$ 上 `Coarser` 误差 $0.0001\text{–}0.0032$ bit，`Finer` 在全部 4 组真实图像特征上认证出严格负增益（$-0.730$ 至 $-0.776$ bit，误差 $\le 0.010$ bit；$r=2$ 翻倍至 $-1.426$ 至 $-1.446$ bit），零参数 `Bayes` 更新误差仅 $0.0011\text{–}0.0075$ bit（$r=1$）与 $0.0083\text{–}0.0132$ bit（$r=2$）。
+   - **Part B（Corollary 2，$m=2,r=1$，$n=8{,}192$）**：将真实任务弧长 $\theta=2\arcsin\sqrt{q_1}$ 与任务零空间主成分 $z_\perp$ 组成真实二维语义流形并扫描 $\eta\in\{0,0.02,0.1,0.5,2,10\}$，全部 4 组真实图像特征均在 $\eta\in[0.02,0.10]$ 之间穿过零线由正翻负，高 $\eta$ 端达 $-0.72$ 至 $-0.74$ bit，与 Corollary 2 预测吻合。
+3. **主稿图表与算法升级（`experiments/make_paper1_figures.py` + `manifold_rd/figures/system_model.tex`）**：
+   - 新增 Fig. 1 系统架构与五项损失分解 TikZ 矢量图、Algorithm 1 对偶认证条件 BA 伪代码框、Fig. 2 四面板合成验证图（新增 `tab:joint` 变号面板）、Fig. 3 真实几何维数与任务秩图、Fig. 4 真实知识度量重塑/变号/失配图，以及面向资源受限语义通信的工程设计准则小节；主稿现为 14 页、摘要 216 词、零 Overfull 告警。
