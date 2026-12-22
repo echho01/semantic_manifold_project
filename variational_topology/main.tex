@@ -35,55 +35,54 @@ gaof23@mails.tsinghua.edu.cn, \{yzhwang, taoxm\}@tsinghua.edu.cn}}
 \begin{document}
 \maketitle
 \begin{abstract}
-In finite-codebook semantic communication, minimizing pointwise mean squared error (MSE) treats samples independently and fails to protect the global connectivity of a sampled semantic manifold. Over a fixed digital interface, we formulate minimum topological distortion under a pointwise fidelity budget as a finite-block variational functional problem. We split the first cross-barcode functional exactly into low-complexity merge and higher-order loop costs. Minimum-cost bipartite matching then bounds affordable codebook occupancy, yielding a codeword-collision floor even when the codebook matches the block length. Via a parameterized relaxation envelope, we characterize when merge-only minimization attains the full optimum and bound connectivity-query error by merge distortion. Exhaustive tests confirm equal optima on 108 of 128 six-sample blocks. On CIFAR-100 features under 10 dB Rayleigh fading (six BPSK symbols per sample, zero extra rate overhead), tree-based joint block selection reduces received discrepancy by 8.6\% and query error by 17.6\% over nearest-anchor quantization at 10\% extra clean MSE.
+In finite-codebook digital semantic communication, minimizing pointwise mean squared error (MSE) treats samples independently and fails to protect the global connectivity of a transmitted semantic manifold. Over a fixed digital interface, we formulate minimum topological distortion under a pointwise fidelity budget as a finite-block variational problem and decompose the aligned cross-barcode discrepancy exactly into low-complexity merge and higher-order loop costs. Using minimum-cost bipartite matching, we establish a codeword-collision floor showing that a tight fidelity budget forces collisions even when the codebook matches or exceeds the block length. Through a parameterized relaxation envelope, we characterize when merge-only minimization attains the full optimum and bound receiver connectivity-query error directly by merge distortion. On CIFAR-100 features transmitted over six-symbol BPSK links under 10 dB Rayleigh fading with zero extra rate overhead, tree-based joint block selection reduces received discrepancy by 8.6\% and query error by 17.6\% over nearest-anchor quantization at 10\% clean MSE slack.
 \end{abstract}
 \begin{IEEEkeywords}
 Semantic communication, variational topology, topological distortion, persistent homology, constrained block quantization.
 \end{IEEEkeywords}
 
 \section{Introduction}
-In rate-limited digital semantic communication, conventional vector quantization (VQ) minimizes average pointwise distortion, implicitly assuming independent sample errors. Yet task-oriented receivers that group or reason over observations depend on the global connectivity of the sampled semantic manifold: a single misplaced reconstruction can bridge two distinct groups with negligible effect on average MSE.
+In rate-limited digital semantic communication, conventional vector quantization (VQ) minimizes average pointwise distortion under the implicit assumption that sample errors act independently~\cite{gunduz2023beyond}. However, task-oriented edge receivers performing clustering, retrieval, or relational reasoning over a block of observations depend on the global connectivity of the sampled semantic manifold, where a single misplaced reconstruction can bridge two distinct semantic groups with negligible effect on average MSE.
 
-This tension is sharpest over a fixed digital interface with a finite codebook. When two samples map to the same codeword---a \emph{codeword collision} (quantization-cell collapse)---they become connected at every threshold. Separating them avoids collapse, but the next available codeword may exceed the pointwise fidelity budget, so even a codebook of size $M\ge n$ need not permit collision-free reconstruction. Under a fixed physical layer and fidelity budget, what is the fundamental topological distortion floor, and how can we optimize the reconstructed manifold via a variational topological functional?
+This tension is sharpest over a fixed digital physical layer with a finite codebook. Whenever two samples map to the same codeword, causing a \emph{codeword collision} or quantization-cell collapse, they become inseparable at every distance threshold. Separating them avoids collapse, yet the next available codeword may exceed the pointwise fidelity budget, so even a codebook at least as large as the block length need not permit collision-free transmission. Under a fixed digital interface and fidelity budget, what is the fundamental topological distortion floor, and how should a transmitter optimize block assignments to protect global manifold structure?
 
 \subsection{Related Work}
-Task-oriented semantic communication evaluates representations by receiver utility~\cite{gunduz2023beyond,xie2021deepsc}. Wheeler and Natarajan~\cite{wheeler2025meaningful} link semantic and functional distortion via their discrepancy; here the task depends on inter-sample relations. TopoJSCC~\cite{erak2026topojscc} regularizes image and latent topology across a continuous channel. We instead keep the feature manifold, codebook, binary labels, and hard detector fixed, leaving discrete joint block codeword selection as the sole design freedom.
+Task-oriented semantic communication evaluates representations by downstream receiver utility~\cite{gunduz2023beyond,xie2021deepsc}. Wheeler and Natarajan~\cite{wheeler2025meaningful} link semantic and functional distortion via their discrepancy, whereas our task depends on inter-sample connectivity across a block. TopoJSCC~\cite{topojscc} regularizes latent topology across continuous channels during neural training; in contrast, we keep the feature manifold, codebook, binary labels, and hard detector fixed, leaving discrete joint block codeword selection as the sole design freedom with zero extra bit overhead.
 
-Topological autoencoders compare critical edges~\cite{moor2020topological}. Representation topology divergence (RTD) compares aligned point clouds via cross-barcodes~\cite{barannikov2022rtd}, and RTD-AE uses their lengths during training~\cite{trofimov2023rtdae}. RTD-Lite~\cite{tulchinskii2025lite} isolates connectivity via spanning trees. We formulate RTD minimization under a fidelity budget as a discrete variational problem and characterize when this low-complexity tree functional attains the full cross-barcode optimum.
+In representation learning, topological autoencoders align critical edges~\cite{moor2020topological}, while representation topology divergence (RTD) compares aligned point clouds via cross-barcodes~\cite{barannikov2022rtd} and guides training in RTD-AE~\cite{trofimov2023rtdae}. RTD-Lite~\cite{tulchinskii2025lite} reduces complexity by isolating connectivity via spanning trees. Unlike these unconstrained objectives, we formulate fidelity-constrained RTD minimization over finite codebooks as a discrete variational problem, derive computable collision floors, and characterize when the spanning-tree proxy attains the full cross-barcode optimum.
 
 \subsection{Contributions}
 \begin{itemize}
 \item We formulate minimum topological distortion of a sampled semantic manifold under a fidelity budget as a finite-block variational problem and split its cross-barcode functional exactly into merge and loop costs.
-\item We establish collision floors for every received partition and show via bipartite matching that the budget caps affordable codebook occupancy, forcing collisions even when $M\ge n$.
-\item Via a variational relaxation envelope, we characterize when the merge-only optimum equals the full optimum and bound connectivity-query error by merge distortion; exhaustive tests confirm equal minima on 108 of 128 blocks.
-\item Over a fixed digital interface (six BPSK symbols per sample, zero extra rate, no CSI), tree-based joint block quantization on CIFAR-100 under 10 dB Rayleigh fading cuts received discrepancy by 8.6\% and query error by 17.6\% at 10\% clean MSE slack.
+\item We establish universal collision floors and use bipartite matching to show that the fidelity budget caps affordable codebook occupancy, forcing collisions even when the codebook matches or exceeds the block length.
+\item Using a parameterized relaxation envelope, we characterize when merge-only minimization attains the full optimum and bound receiver connectivity-query error directly by merge distortion.
+\item Over fixed six-symbol BPSK links with zero extra rate and no CSI, tree-based joint block selection on CIFAR-100 under 10 dB Rayleigh fading cuts received discrepancy by 8.6\% and query error by 17.6\% at 10\% clean MSE slack.
 \end{itemize}
 
 \section{System Model and Problem Formulation}
 \subsection{Fixed Digital Interface and Block Selection}
 \begin{figure}[t]\centering
 \includegraphics[width=\columnwidth]{figures/system_model.pdf}
-\caption{Fixed digital interface for variational topological encoding. Only $j$ varies within the fidelity budget (zero extra bit overhead). Below: a codeword collision between samples 2 and 3 bridges two groups at threshold 0.3.}
+\caption{Fixed digital interface for variational topological encoding. Only $j$ varies within the fidelity budget, incurring zero extra bit overhead. Below: a codeword collision between samples 2 and 3 bridges two groups at threshold 0.3.}
 \label{fig:system}\end{figure}
-In Fig.~\ref{fig:system}, a sampled semantic manifold is given by an ordered block of $n$ vectors $z_i\in\mathbb R^d$ in common order at both terminals, which share a fixed codebook $\mathcal Z=(u_1,\ldots,u_M)$. Instead of memoryless per-sample quantization, the transmitter chooses $j=(j_1,\ldots,j_n)\in[M]^n$ jointly across samples. The clean reconstruction is $u_{j_i}$, and hard detection yields $u_{\hat j_i}$. Average pointwise distortion is
+In Fig.~\ref{fig:system}, a sampled semantic manifold is an ordered block of $n$ vectors $z_i\in\mathbb R^d$ shared in common order by both terminals with a fixed codebook $\mathcal Z=(u_1,\ldots,u_M)$. Rather than quantizing samples independently, the transmitter selects $j=(j_1,\ldots,j_n)\in[M]^n$ jointly, yielding clean reconstruction $u_{j_i}$, hard-detected output $u_{\hat j_i}$, and pointwise MSE
 \begin{equation}
  D(j)=\frac1n\sum_{i=1}^n\|z_i-u_{j_i}\|^2.
  \label{eq:d}
 \end{equation}
-The codebook, binary labels, and hard detector stay fixed. For $M=2^B$, each $j_i-1$ uses $B$ unit-energy BPSK symbols ($nB$ symbols per block), incurring zero extra rate overhead and requiring no receiver change or instantaneous CSI.
+The codebook, binary labels, and hard detector stay fixed: for $M=2^B$, each index uses $B$ unit-energy BPSK symbols, totaling $nB$ per block, with zero extra rate, receiver modification, or CSI.
 
-For any ordered cloud $X$ let $d(X)$ be its Euclidean distance matrix divided by the empirical 90th percentile of all $n^2$ entries. If the percentile is zero we retain the original distances. We write $A=d((z_i)_i)$, $Q(j)=d((u_{j_i})_i)$ and $R=Q(\hat j)$. Normalizing the two clouds separately removes overall scale when both percentiles are positive. We evaluate \eqref{eq:d} in the original units.
+For any ordered cloud $X$, let $d(X)$ be its Euclidean distance matrix divided by the 90th percentile of all $n^2$ entries, retaining raw distances if that percentile vanishes. Setting $A=d((z_i)_i)$, $Q(j)=d((u_{j_i})_i)$, and $R=Q(\hat j)$ removes global scale separately per cloud, while~\eqref{eq:d} stays in original units.
 
 \subsection{Pointwise and Topological Distortion Functionals}
-To evaluate how faithfully the reconstructed semantic manifold preserves global inter-sample structure across the link, we compare matched sample identities. This detects changes in \emph{which} samples merge even if the number of groups at every threshold stays the same.
-Let $A,B'$ be any two such matrices and $C=\min(A,B')$ entrywise. For a matrix $X$ let $K_X(t)$ be the clique complex on edges with $X_{ij}\le t$, including all vertices. This Vietoris--Rips construction also applies to $C$ without requiring a triangle inequality. Since $K_A(t)\subseteq K_C(t)$, the inclusion induces maps $i^A_{k,t}$ on homology over $\mathbb F_2$.
+Ordinary persistence diagrams are invariant to vertex relabeling and cannot detect when clusters swap members. To preserve global inter-sample structure with matched sample identities, let $A,B'$ be normalized distance matrices and set $C=\min(A,B')$ entrywise. For any matrix $X$, let $K_X(t)$ be the clique complex on edges with $X_{ij}\le t$, including all vertices; this Vietoris--Rips construction also applies to $C$ without requiring a triangle inequality, and the inclusion $K_A(t)\subseteq K_C(t)$ induces homology maps $i^A_{k,t}$ over $\mathbb F_2$.
 
-We use the mapping cone of this inclusion as in RTD \cite{barannikov2022rtd}. Its degree-$k$ chains consist of a $k$-chain of $K_C$ and a shifted $(k-1)$-chain of $K_A$. The boundary maps $(x,y)$ to $(\partial x+y,\partial y)$, with $y$ included in $K_C$. Write $r_1(A,B')$ for the sum of degree-one interval lengths in the resulting filtration and define
+Following RTD~\cite{barannikov2022rtd}, we use the mapping cone of this inclusion, whose degree-$k$ chains pair a $k$-chain of $K_C$ with a shifted $(k-1)$-chain of $K_A$ under $(x,y)\mapsto(\partial x+y,\partial y)$. Writing $r_1(A,B')$ for the sum of degree-one interval lengths in this filtration, we define
 \begin{equation}
  T_1(A,B')=\tfrac12\{r_1(A,B')+r_1(B',A)\}.
  \label{eq:T}
 \end{equation}
-The received loss is $T_1(A,R)$. Relabeling just one cloud leaves its ordinary persistence diagram unchanged and can alter \eqref{eq:T}. The cone of the identity is acyclic, giving $T_1(A,A)=0$.
+The received loss is $T_1(A,R)$; unlike ordinary persistence, relabeling one cloud can alter~\eqref{eq:T}, while $T_1(A,A)=0$ since the identity cone is acyclic.
 
 \subsection{Variational Topological Distortion Problem}
 Let $j^0$ denote memoryless nearest-codeword quantization and $D_0=D(j^0)$. For budget $D\ge D_0$, we formulate variational minimization of the topological functional over $\mathcal F_D$ as
@@ -100,128 +99,123 @@ Both constrain the clean reconstruction, with the identity channel recovering~\e
 
 \section{Variational Topological Functional Analysis}
 \subsection{Merge and Loop Functional Decomposition}
-To separate low-complexity connectivity from higher-order loops, note that at each threshold $t$ the cone exact sequence~\cite{barannikov2022rtd} gives
+Evaluating full cross-barcodes requires reducing higher-dimensional simplices, which is expensive for real-time block quantization. To separate low-complexity connectivity distortion from higher-order loop mismatch, recall that at each threshold $t$ the mapping-cone exact sequence~\cite{barannikov2022rtd} gives
 \begin{equation}
  \dim H_1(\mathrm{Cone}_t^A)=
  \dim\ker i^A_{0,t}+\dim\coker i^A_{1,t}.
  \label{eq:cone}
 \end{equation}
-The kernel counts independent component distinctions lost on adding edges to $K_A$. The cokernel counts independent loop classes in $K_C$ outside the image of $H_1(K_A)$. Both contributions can be present in a single cross-barcode. Integrating the left side over $t\ge0$ counts the lifetime of each bar once. All bars have finite length because the two complexes eventually become identical simplices.
+Intuitively, the kernel dimension counts independent component distinctions lost when edges from $R$ are added to $K_A$, whereas the cokernel counts independent loop classes in $K_C$ that do not arise from $H_1(K_A)$. Because both complexes eventually become complete simplices, all bars have finite length, and integrating~\eqref{eq:cone} over $t\ge0$ totals the lifetimes of all degree-one bars.
 
-Let $L(X)$ denote the total weight of a minimum spanning tree (MST) on the complete graph weighted by $X$. Zero-weight edges between copies of a codeword are retained. Let $\beta_X(t)$ count the components of $K_X(t)$. Kruskal's algorithm gives
+Let $L(X)$ denote the total weight of a minimum spanning tree (MST) on the complete graph weighted by $X$, retaining zero-weight edges between colliding codewords, and let $\beta_X(t)$ count the connected components of $K_X(t)$. By Kruskal's algorithm, the number of tree edges strictly exceeding $t$ equals $\beta_X(t)-1$ even under edge-weight ties, so
 \begin{equation}
  L(X)=\int_0^\infty(\beta_X(t)-1)\,dt.
  \label{eq:mst}
 \end{equation}
-Indeed, the number of tree edges above $t$ is $\beta_X(t)-1$ even when edge weights tie.
 
 \begin{theorem}[Merge and loop costs]\label{prop:split}
-For $C=\min(A,R)$ the received discrepancy satisfies
+For $C=\min(A,R)$, the received discrepancy decomposes exactly as
 \begin{align}
  T_1(A,R)&=S(A,R)+V(A,R),\label{eq:split}\\
  S(A,R)&=\tfrac12\{L(A)+L(R)\}-L(C),\label{eq:S}\\
  V(A,R)&=\tfrac12\sum_{X\in\{A,R\}}\int_0^\infty
-       \dim\coker i^X_{1,t}\,dt .\label{eq:loops}
+       \dim\coker i^X_{1,t}\,dt ,\label{eq:loops}
 \end{align}
-Both costs are nonnegative.
+where both $S(A,R)$ and $V(A,R)$ are nonnegative.
 \end{theorem}
 \begin{IEEEproof}
-The inclusions preserve all vertices, so $i^X_{0,t}$ is onto. Its kernel dimension equals $\beta_X(t)-\beta_C(t)$. By \eqref{eq:mst} the integral of that difference is $L(X)-L(C)$. Integrating \eqref{eq:cone} in both directions and averaging proves the claim.
+Since the inclusions preserve all vertices, $i^X_{0,t}$ is surjective and its kernel has dimension $\beta_X(t)-\beta_C(t)$. By~\eqref{eq:mst}, integrating this difference over $t\ge0$ gives $L(X)-L(C)$. Integrating~\eqref{eq:cone} in both directions and averaging yields~\eqref{eq:split}.
 \end{IEEEproof}
 
-For these normalized matrices, $L(A)-L(C)$ is the directed RTD-Lite score \cite{tulchinskii2025lite}. Its symmetric average $S$ accounts for the full $T_1$ exactly when the loop maps in both directions are onto for almost every threshold. For instance, this holds whenever $K_C(t)$ has no first homology at any scale.
+For normalized distance matrices, $L(A)-L(C)$ coincides with the directed RTD-Lite score~\cite{tulchinskii2025lite}. Its symmetrization $S$ captures the full discrepancy $T_1$ whenever the loop maps $i^X_{1,t}$ are surjective for almost every threshold, for example when $K_C(t)$ exhibits no first homology at any scale.
 
-\emph{Identical connectivity, positive loop cost.} On four vertices, assign distance $0.9$ to the edges of the path $1$--$2$--$3$--$4$ in $A$ and of $2$--$3$--$4$--$1$ in $R$. All other off-diagonal distances are one. Both are Euclidean: the Gram matrix of differences from the first path vertex has diagonal $(0.81,1,1)$ and upper off-diagonal entries $(0.5,0.405,0.595)$, and is positive definite. The normalizers equal one. The two partitions agree at every threshold, so $S=0$. Yet on $[0.9,1)$ the union is a chordless four-cycle while each path is acyclic. Thus $V=T_1=0.1$. A receiver asking only about connectivity cannot detect this discrepancy.
+\emph{Identical connectivity with positive loop cost.} On four vertices, assign distance $0.9$ along path $1$--$2$--$3$--$4$ in $A$ and along $2$--$3$--$4$--$1$ in $R$, with all other off-diagonal distances equal to $1$. Both are Euclidean because the Gram matrix of differences from the first path vertex has diagonal $(0.81,1,1)$ and upper entries $(0.5,0.405,0.595)$, which is positive definite, and both normalizers equal one. Although connected components match at every threshold so $S=0$, on $[0.9,1)$ the union forms a chordless four-cycle while each path is acyclic, giving $V=T_1=0.1$; a connectivity-only receiver is blind to this discrepancy.
 
-The distinction matters for optimization. A change of index may move many edges, alter the normalizer and change persistence pairings. We therefore vary the discrete assignment itself rather than differentiate through a fixed pairing~\cite{carriere2021optimizing}.
+This structure guides optimization: changing one codeword index can move many edges, alter the normalizer, and switch persistence pairings, so we optimize discrete block assignments directly rather than differentiating through a fixed pairing~\cite{carriere2021optimizing}.
 
 \subsection{Codeword-Collision Distortion Floor}
-Quantization-cell collapse creates an unavoidable distortion floor. Let $\pi$ partition the samples by equality of their received codewords. Define $A^\pi$ by zeroing within-cell entries of $A$ and write $a_1\le\cdots\le a_{n-1}$ for the sorted source MST weights.
+When distinct source samples collapse onto the same codeword, their mutual distance vanishes and creates an unavoidable topological floor. Let $\pi$ partition the $n$ samples according to equality of their received codewords, define $A^\pi$ by zeroing within-cell entries of $A$, and sort the source MST edge weights as $a_1\le\cdots\le a_{n-1}$.
 \begin{theorem}[Collision bound]\label{thm:collision}
-If $\pi$ has $u$ cells and the alphabet contains $M$ codewords, then for every realized channel output
+If $\pi$ has $u$ occupied cells and the codebook contains $M$ codewords, then for every realized channel output,
 \begin{align}
  T_1(A,R)&\ge S(A,R)\ge B_\pi(A),\label{eq:coll}\\
  B_\pi(A)&:=\tfrac12[L(A)-L(A^\pi)]\nonumber\\
  &\ge \tfrac12\sum_{i=1}^{n-u}a_i
- \ge \underbrace{\tfrac12\sum_{i=1}^{(n-M)_+}a_i}_{B_M(A)}.
+ \ge \underbrace{\tfrac12\sum_{i=1}^{(n-M)_+}a_i}_{B_M(A)},
  \label{eq:bound}
 \end{align}
-An empty sum equals zero.
+where an empty sum equals zero.
 \end{theorem}
 \begin{IEEEproof}
-The forward merge contribution is $(L(A)-L(C))/2$. It is bounded below by $B_\pi(A)$ because $C\le A^\pi$ entrywise. The reverse contribution and $V$ are nonnegative. Contract the $u$ cells in the source tree. The resulting connected multigraph contains a spanning tree of $u-1$ edges. Together with zero-weight edges inside the cells this gives a tree for $A^\pi$ costing at most the sum of the $u-1$ largest $a_i$. Subtraction gives the first sum. Finally $u\le M$.
+Because $C\le A^\pi$ entrywise, the forward merge term $(L(A)-L(C))/2$ is at least $B_\pi(A)$, while the reverse merge term and $V$ are nonnegative. Contracting the $u$ cells in the source MST yields a connected multigraph containing a spanning tree of $u-1$ edges; combining those edges with zero-weight intra-cell edges produces a spanning tree for $A^\pi$ of weight at most the sum of the $u-1$ largest $a_i$. Subtracting from $L(A)$ yields the first sum, and $u\le M$ gives $B_M(A)$.
 \end{IEEEproof}
 
-The alphabet bound survives expectation over channel noise and randomized encoding. It is positive for distinct source points when $M<n$. Even when $M\ge n$, $B_\pi$ can detect costly collisions. For a single colliding pair $i,j$, adding a free edge to the source tree removes the heaviest edge on their tree path. Thus $2B_\pi$ equals their single-linkage merge level. For multiple pairs, the contraction automatically avoids counting the same lost distinction twice.
-
-The factor $1/2$ can be attained. Take four points in two pairs with distances $a,b$ within the pairs and $c$ across them, where $0<a<b<c=1$. Map each pair to one of two unit-separated anchors. Both normalizers are one. Here $C=R$ and the threshold components are cliques, so $V=0$ and $T_1=(a+b)/2=B_2$. For general data, the residual above $B_\pi$ consists of changed merges between distinct cells and the loop term.
+Operationally, the alphabet floor $B_M(A)$ depends solely on the source block and codebook size, surviving channel noise and randomized encoding, and is strictly positive whenever $M<n$. Even for $M\ge n$, $B_\pi$ identifies costly collisions: collapsing a single pair $(i,j)$ removes the heaviest edge on their source MST path so $2B_\pi$ equals their single-linkage merge height, while multi-cell contraction avoids double-counting. The factor $1/2$ is tight: placing four points in two pairs with intra-pair distances $0<a<b<1$ and inter-pair distance $1$, and mapping each pair to one of two unit-separated anchors, yields $C=R$, $V=0$, and $T_1=(a+b)/2=B_2$. On general data, the residual above $B_\pi$ captures altered inter-cell merges and loops.
 
 \subsection{Affordable Codebook Occupancy Floor}
-Even when $M\ge n$, budget $D$ caps how many distinct codewords are affordable. Writing $S_j=S(A,Q(j))$, $V_j=V(A,Q(j))$, and letting $\pi_j$ group equal reconstructions, set
+Even when the codebook is large enough to avoid collisions in principle, a tight pointwise fidelity budget $D$ restricts how many distinct codewords the transmitter can afford to occupy. Writing $S_j=S(A,Q(j))$, $V_j=V(A,Q(j))$, and letting $\pi_j$ group samples sharing the same clean codeword, define
 \begin{equation}
  B^*(D)=\min_{j\in\mathcal F_D} B_{\pi_j}(A),\quad
  S^*(D)=\min_{j\in\mathcal F_D} S_j .
 \end{equation}
-Rather than enumerating partitions, we bound $B^*$ via minimum-cost bipartite matching between samples and codewords.
+Rather than enumerating all feasible partitions, we compute the maximum affordable occupancy exactly via minimum-cost bipartite matching between samples and codewords.
 
 \begin{theorem}[Affordable codebook occupancy]\label{thm:budget}
-Give edge $(i,k)$ the excess cost
+Assign each sample--codeword edge $(i,k)$ the excess squared error
 \begin{equation}
  e_{ik}=\|z_i-u_k\|^2-\min_l\|z_i-u_l\|^2.
 \end{equation}
-Let $c_k$ be the minimum total excess cost of a matching of size $k$ and let $u_D$ be the largest $k\le\min(n,M)$ with $c_k\le n(D-D_0)$. Then $u_D$ is the maximum number of distinct clean reconstructions attainable under the budget, and
+Let $c_k$ be the minimum total excess cost of a matching of size $k$, and let $u_D$ be the largest $k\le\min(n,M)$ satisfying $c_k\le n(D-D_0)$. Then $u_D$ is the maximum number of distinct clean reconstructions attainable under budget $D$, and
 \begin{equation}
  B_M(A)\le B_{u_D}(A)\le B^*(D)\le S^*(D)\le T^*(D).
  \label{eq:chain}
 \end{equation}
 \end{theorem}
 \begin{IEEEproof}
-An assignment using at least $k$ codewords supplies a matching: choose one sample for each of $k$ distinct occupied words. Its cost cannot exceed the total excess $n(D(j)-D_0)$ since all edge costs are nonnegative. Conversely, assign the matched samples to their matched words and every other sample to a nearest word. This uses at least $k$ words at distortion $D_0+c_k/n$ for a minimum-cost matching. The occupancy claim follows. Apply Theorems~\ref{prop:split} and~\ref{thm:collision} to each feasible assignment and take minima.
+Any assignment occupying at least $k$ distinct codewords induces a size-$k$ matching by picking one sample per occupied codeword, whose cost cannot exceed the total excess $n(D(j)-D_0)$ since $e_{ik}\ge0$. Conversely, assigning the $k$ matched samples to their matched codewords and every remaining sample to its nearest codeword occupies at least $k$ codewords at distortion $D_0+c_k/n$. This establishes the occupancy claim, and applying Theorems~\ref{prop:split} and~\ref{thm:collision} across $\mathcal F_D$ yields~\eqref{eq:chain}.
 \end{IEEEproof}
 
-The costs $c_k$ are nondecreasing. A binary search for $u_D$ needs only assignment problems: add $n-k$ zero-cost dummy columns and match all $n$ rows. At least $k$ real columns must be used, and a size-$k$ matching extends to a full assignment with the same cost using the dummies. In particular, for distinct samples and $M\ge n$, the bound $B_{u_D}$ is positive exactly when $D<D_0+c_n/n$. Above this threshold, avoiding collisions is possible but does not ensure zero topological distortion.
-
-Detection can split a clean collision as well as create one. The clean occupancy limit need not hold after detection. Instead Theorem~\ref{thm:collision} gives
+Because $c_k$ is nondecreasing in $k$, binary search finds $u_D$ via standard assignment solves with $n-k$ zero-cost dummy columns. For distinct samples with $M\ge n$, $B_{u_D}>0$ precisely when $D<D_0+c_n/n$; above that threshold collision-free transmission becomes feasible, though zero topological distortion is not guaranteed. Over noisy channels, detection can both split and create collisions, so Theorem~\ref{thm:collision} yields
 \begin{equation}
  T_P^*(D)\ge\min_{j\in\mathcal F_D}\E_P[B_{\pi_{\hat j}}(A)\mid j]\ge B_M(A).
 \end{equation}
 
 \subsection{Exactness of the Merge Functional Relaxation}
-To quantify when the spanning-tree proxy $S$ attains the full optimum $T^*$, define the parameterized variational relaxation
+In practice, optimizing the spanning-tree cost $S$ is far cheaper than optimizing the full cross-barcode $T_1$. To quantify when this relaxation is exact, define the parameterized variational envelope
 \begin{equation}
  \Phi_D(\lambda)=\min_{j\in\mathcal F_D}(S_j+\lambda V_j),\quad \lambda\ge0,
 \end{equation}
-whose endpoints on $[0,1]$ are $S^*(D)$ and $T^*(D)$.
+which interpolates smoothly between $S^*(D)$ at $\lambda=0$ and $T^*(D)$ at $\lambda=1$.
 
 \begin{corollary}[Exactness of the merge relaxation]\label{cor:exact}
 For any merge minimizer $j_S$,
 \begin{equation}
- 0\le T^*(D)-S^*(D)\le V_{j_S}.
+ 0\le T^*(D)-S^*(D)\le V_{j_S},
 \end{equation}
-The two minima coincide if and only if some merge minimizer has zero loop cost. For a minimizer $j_\lambda$ at weight $\lambda$,
+and $T^*(D)=S^*(D)$ if and only if some merge minimizer incurs zero loop cost. Letting $j_\lambda$ denote a minimizer at weight $\lambda$,
 \begin{equation}
  T^*(D)-S^*(D)=\int_0^1 V_{j_\lambda}\,d\lambda .
  \label{eq:envelope}
 \end{equation}
 \end{corollary}
 \begin{IEEEproof}
-Evaluate the full cost at $j_S$ for the upper bound. If the minima coincide, a full minimizer has $S_j\ge S^*$ and $V_j\ge0$, so both inequalities must be tight. The converse follows from the upper bound. The lower envelope of finitely many affine functions with nonnegative slopes is concave, nondecreasing and piecewise linear. Away from its finitely many breakpoints its derivative is the common slope $V_{j_\lambda}$ of its active lines. Integration gives~\eqref{eq:envelope}.
+Evaluating $S+V$ at $j_S$ proves the upper bound. If $T^*(D)=S^*(D)$, any full minimizer satisfies $S_j\ge S^*$ and $V_j\ge0$, forcing $S_j=S^*$ and $V_j=0$; the converse follows directly from the upper bound. Finally, $\Phi_D(\lambda)$ is the lower envelope of finitely many affine functions with nonnegative slopes, hence concave and piecewise linear with derivative $V_{j_\lambda}$ away from finitely many breakpoints, and integration yields~\eqref{eq:envelope}.
 \end{IEEEproof}
 
-Equality of values need not make every merge minimizer optimal for the full objective. For any feasible search output $j$, the actual excess over the full optimum is
+Note that equal optimal values do not imply every merge minimizer is optimal for $T_1$. For any feasible search output $j$, the suboptimality relative to $T^*$ decomposes cleanly as
 \begin{equation}
- T_1(A,Q(j))-T^*=(S_j-S^*)+V_j-(T^*-S^*).
+ T_1(A,Q(j))-T^*=(S_j-S^*)+V_j-(T^*-S^*),
  \label{eq:gap}
 \end{equation}
-The first term measures search error for the merge problem. The last difference is a property of the two optima, independent of the search algorithm.
+separating merge search error $S_j-S^*$ and realized loop cost $V_j$ from the intrinsic relaxation gap $T^*-S^*$.
 
 \subsection{From Merge Functional to Connectivity Decisions}
-Linking merge distortion to receiver task error, suppose the receiver draws a distinct pair uniformly and tests connectivity at a uniform threshold in $[0,1]$. Write $\bar X=\min(X,1)$ entrywise, without renormalization. For paths $p$ between vertices, define
+To connect merge distortion directly to receiver task accuracy, consider a receiver that draws a distinct pair $(i,j)$ uniformly and queries whether the two samples belong to the same connected component at a uniform threshold in $[0,1]$. Writing $\bar X=\min(X,1)$ entrywise without renormalization, define the bottleneck merge height
 \begin{equation}
- m_X(i,j)=\min_{p:i\leadsto j}\max_{e\in p}\bar X_e .
+ m_X(i,j)=\min_{p:i\leadsto j}\max_{e\in p}\bar X_e ,
  \label{eq:bottleneck}
 \end{equation}
-This is the largest clipped weight on the MST path. Removing its heaviest edge defines a cut that every competing path must cross at equal or greater cost. Reversing distances to affinities $1-\bar X_e$ gives the maximin connectivity used in MALIS \cite{turaga2009malis}. Here the source supplies the target for every threshold. The answers differ precisely between the two merge levels, up to endpoints. Thus the error probability is
+which equals the heaviest clipped edge along the unique MST path between $i$ and $j$, dual to the maximin affinity in MALIS~\cite{turaga2009malis}. Because the source and reconstructed connectivity answers disagree precisely on thresholds between $m_A(i,j)$ and $m_R(i,j)$, the average query error probability is
 \begin{equation}
  E_{\rm pair}(A,R)=\frac{1}{N}\sum_{i<j}|m_A(i,j)-m_R(i,j)|,
  \quad N=\binom n2 .
@@ -237,50 +231,46 @@ Let $S_1=S(\bar A,\bar R)$ and $n\ge2$. Then
 \end{equation}
 \end{proposition}
 \begin{IEEEproof}
-At a fixed $t<1$, let $P_X$ be the set of connected unordered pairs. Add the edges of $K_R(t)$ to $K_A(t)$ one by one. Exactly $\beta_A(t)-\beta_C(t)$ additions join distinct components. Each such edge witnesses a distinct pair in $P_R\setminus P_A$. Conversely, merging components of sizes $u,v$ adds $uv\le\lfloor n^2/4\rfloor$ pairs to the current set. Since $P_R\setminus P_A\subseteq P_C\setminus P_A$, this bounds its size from above by $\lfloor n^2/4\rfloor$ times the number of joins. Interchanging $A$ and $R$ and summing gives bounds on the size of the symmetric difference. Its integral over $[0,1]$ is $NE_{\rm pair}$. By \eqref{eq:mst}, the integral of the two join counts is $2S_1$.
+At any fixed $t<1$, let $P_X$ denote the set of connected unordered pairs in $K_X(t)$. Adding edges of $K_R(t)$ to $K_A(t)$ sequentially joins distinct components exactly $\beta_A(t)-\beta_C(t)$ times. Each join witnesses at least one pair in $P_R\setminus P_A$, while merging components of sizes $u$ and $v$ adds at most $uv\le\lfloor n^2/4\rfloor$ pairs; since $P_R\setminus P_A\subseteq P_C\setminus P_A$, this bounds $|P_R\setminus P_A|$ between $1$ and $\lfloor n^2/4\rfloor$ times the number of joins. Symmetrizing in $A$ and $R$, summing, and integrating over $[0,1]$ via~\eqref{eq:mst} yields~\eqref{eq:pairbound}.
 \end{IEEEproof}
 
-Consider a bridge between two internally connected groups. Moving the merge from $t$ to $t+\epsilon\le1$ with all other merge levels fixed costs $\epsilon/2$ in $S_1$ if only that edge changes. For 64 samples a split of 1 and 63 changes 63 pair answers over this interval. A split of 32 and 32 changes 1024. Thus even a single critical edge can separate the priorities of two receivers by a factor exceeding sixteen.
+Proposition~\ref{prop:pair} shows why merge distortion controls query error, yet the two objectives weight critical edges differently. Shifting a single bridge connecting two internally connected groups from $t$ to $t+\epsilon\le1$ changes $S_1$ by $\epsilon/2$ regardless of cluster sizes; on 64 samples, however, a $1$-versus-$63$ split alters 63 pair queries whereas a balanced $32$-versus-$32$ split alters 1024, creating more than a sixteen-fold difference in task impact.
 
 \section{Topology-Guided Joint Block Quantization}
 \subsection{Zero-Rate-Overhead Joint Codeword Selection}
-The single-collision floor favors protecting late-merging pairs, while multiple collisions interact globally. Given a semantic block $z_i$ (e.g., from a frozen task head), we allow fidelity slack $\rho\ge0$ above memoryless nearest-anchor distortion $D_0$, set $D=(1+\rho)D_0$, and approximately solve
+While the single-collision floor favors separating late-merging pairs, multiple collisions interact across the entire block. Given a semantic block $z_i$, such as features from a frozen task head, we grant a relative fidelity slack $\rho\ge0$ above memoryless nearest-anchor distortion $D_0$, set $D=(1+\rho)D_0$, and solve
 \begin{equation}
  \min_{j\in[M]^n} J(A,Q(j))
  \quad\text{subject to}\quad D(j)\le(1+\rho)D_0.
  \label{eq:search}
 \end{equation}
-Cone uses $J=T_1$ ($\lambda=1$) and Tree uses the low-complexity merge proxy $J=S$ ($\lambda=0$), avoiding triangle reduction. Both perform CSI-free pre-transmission optimization; we evaluate after hard detection without claiming optimality for~\eqref{eq:rxopt}.
+Here Cone optimizes the full discrepancy $J=T_1$ at $\lambda=1$, whereas Tree optimizes the low-complexity merge proxy $J=S$ at $\lambda=0$ without triangle reduction. Both perform CSI-free pre-transmission selection over the clean reconstruction; we then evaluate performance after noisy hard detection without claiming optimality for~\eqref{eq:rxopt}.
 
 \subsection{Controls and Implementation}
-We compare with three choices of $J$. Edge adapts the symmetric critical-edge loss of~\cite{moor2020topological}: average $(A_e-Q_e)^2$ over the two deterministically selected MSTs, counting shared edges twice. Pair uses $E_{\rm pair}(A,Q)$ directly. Stress uses $\|A-Q\|_F^2$. The edge control bounds the worst clipped merge error:
+We benchmark against three alternative objectives: Edge adapts the symmetric critical-edge loss of~\cite{moor2020topological} by averaging $(A_e-Q_e)^2$ over the two deterministic MSTs, counting shared edges twice; Pair minimizes $E_{\rm pair}(A,Q)$ directly; and Stress minimizes $\|A-Q\|_F^2$. Using either tree path in the other graph bounds the worst clipped merge error as
 \begin{equation}
- \max_{i<j}|m_A(i,j)-m_Q(i,j)|\le\sqrt{2(n-1)J_{\rm edge}}.
+ \max_{i<j}|m_A(i,j)-m_Q(i,j)|\le\sqrt{2(n-1)J_{\rm edge}},
 \end{equation}
-Indeed, use either tree path as a candidate in the other graph. Clipping cannot increase an edge error, and the largest error on the two trees is bounded by the square root of the sum of their squared errors.
+since clipping cannot amplify edge errors.
 
-Starting at $j^0$, we visit each sample twice in two ordered passes. We try its four nearest codewords (all if $M<4$) in distance order and accept a substitution only if it respects the budget and decreases $J$ by more than $10^{-12}$. Thus only the chosen clean objective is guaranteed not to increase. No additional index, decoder change or channel state is needed.
-
-Each feasible substitution requires a new normalization. Tree uses Kruskal's algorithm in $O(n^2\log n)$ per candidate, whereas Cone also reduces triangles over $\mathbb F_2$~\cite{bauer2021ripser}. Pair computes all bottleneck paths by the minimax Floyd recurrence in $O(n^3)$.
+From $j^0$, all methods make two ordered passes over the block, testing each sample's $\min(4,M)$ nearest codewords in distance order and accepting a change if feasible and reducing $J$ by over $10^{-12}$, requiring no extra bits, decoder change, or CSI. With renormalization per candidate, Tree costs $O(n^2\log n)$ via Kruskal's algorithm, Cone adds $\mathbb F_2$ triangle reduction~\cite{bauer2021ripser}, and Pair costs $O(n^3)$ via minimax Floyd--Warshall.
 
 \section{Numerical Results}
-We validate three layers: variational floors and relaxation gaps (Sections~\ref{sec:exp-exact}--\ref{sec:exp-coll}), block-length matching and joint quantization gains (Section~\ref{sec:exp-block}), and receiver task error over noisy six-symbol BPSK links (Section~\ref{sec:exp-rel}).
+We organize the numerical evaluation in three stages: Sections~\ref{sec:exp-exact}--\ref{sec:exp-coll} validate the variational floors and merge-relaxation gap, Section~\ref{sec:exp-block} evaluates block-length matching and joint quantization gains, and Section~\ref{sec:exp-rel} compares downstream connectivity-query error over noisy six-symbol BPSK links.
 
 \subsection{Protocol}
-\emph{Sources.} We use four synthetic distributions. For the ring and sphere, we normalize isotropic Gaussian vectors in two and three dimensions and multiply their radii by $1+\mathcal N(0,0.015^2)$. Two moons comprise two unit semicircles offset by $(1,0.5)$ with opposite orientations and Gaussian jitter of standard deviation 0.035. The bridge joins two planar Gaussian clusters centered at $(\pm1,0)$ with standard deviation 0.24. For 12\% of points we replace the first coordinate by a uniform draw on $[-1,1]$ and shrink the second by 0.15. Each source supplies 4096 fitting points. We take nested prefixes of the fitting set as alphabets and use 2048 disjoint test points per source. Source and block order are fixed across methods.
+\emph{Sources.} Four synthetic manifolds are used: a 2-D ring and 3-D sphere from normalized isotropic Gaussians with radial factor $1+\mathcal N(0,0.015^2)$; two moons from opposite unit semicircles offset by $(1,0.5)$ with jitter $\sigma=0.035$; and a bridge linking two planar clusters at $(\pm1,0)$ with $\sigma=0.24$, where 12\% of points draw their first coordinate uniformly on $[-1,1]$ with second scaled by 0.15. Each provides 4096 fitting points whose prefixes form codebooks and 2048 fixed-order test points.
 
-For real features we use frozen ResNet-18 (R) and MobileNetV3-Small (M) embeddings of CIFAR-100 from SEMASIA \cite{semasia}. For each unit feature $x$, the transmitter computes $z=(2\sqrt{q(x)},\sqrt{0.1}\,x)$ with a 20-way coarse-label posterior $q$. Multinomial logistic regression with inverse regularization 10 uses 8192 training images, and temperature fitting uses a separate 2048. The first 64 fitting vectors form the alphabet. The test pool contains 2048 randomly ordered images from the official test set. Both backbones use identical sample IDs. At $n=16$ this gives 128 nonoverlapping blocks per source, and at $n=64$ it gives 32.
+For real features, we use frozen ResNet-18 (R) and MobileNetV3-Small (M) CIFAR-100 embeddings from SEMASIA~\cite{semasia}, setting $z=(2\sqrt{q(x)},\sqrt{0.1}\,x)$ with a 20-way coarse posterior $q$ trained via $C=10$ logistic regression on 8192 images and temperature-calibrated on 2048. The first 64 fitting vectors form the codebook, and 2048 official test images form 128 blocks at $n=16$ or 32 at $n=64$ across identical IDs. All methods share the candidate list, two passes, and default slack $\rho=0.10$, evaluated relative to nearest assignment, denoted Nearest, with equal source weighting.
 
-All searches share the candidates, passes and default allowance $\rho=0.10$. We compare means at the same evaluation size relative to nearest assignment (Nearest), weighting sources equally.
-
-\emph{Channel.} At $M=64$ we simulate six BPSK symbols per sample under additive white Gaussian noise (AWGN) at 5 dB and coherent Rayleigh fading at 10 dB. For symbol SNR $\gamma$, hard decisions flip each bit with conditional probability $Q_{\rm G}(\sqrt{2\gamma G})$, where $Q_{\rm G}$ is the Gaussian upper tail. The gain $G$ equals one under AWGN and is unit exponential under fading, shared by the six symbols of one sample and independent across samples. We average 16 matched noise draws per block. Paired percentile intervals resample whole blocks 5000 times after averaging noise.
+\emph{Channel.} At $M=64$, each sample sends six BPSK symbols over additive white Gaussian noise (AWGN) at 5 dB or coherent Rayleigh fading at 10 dB. Under symbol SNR $\gamma$, hard detection flips each bit with probability $Q_{\rm G}(\sqrt{2\gamma G})$, where $G=1$ in AWGN or an exponential fading gain shared across the six symbols per sample. We average 16 matched noise draws per block and compute 95\% bootstrap intervals over 5000 block resamples.
 
 \subsection{Variational Minima and Loop Relaxation Gap}\label{sec:exp-exact}
 \begin{figure}[t]\centering
 \includegraphics[width=\columnwidth]{figures/variational.pdf}
 \caption{Six samples, three codewords. Each point averages 128 blockwise values. Tree reports the full cost of a local merge search; $S^*$ and $T^*$ use exhaustive minimization. Lines connect sampled budgets.}
 \label{fig:var}\end{figure}
-We enumerate all $3^6$ assignments on 32 disjoint six-sample blocks per synthetic source. Fig.~\ref{fig:var} compares eight allowances. At $\rho=0.10$, the five quantities in~\eqref{eq:chain} average 0.334, 0.354, 0.422, 0.710 and 0.729, respectively. At half weight, $\Phi_D(0.5)$ averages 0.720. The mean gap $T^*-S^*$ falls from 0.0315 at zero allowance to 0.0047 at 30\%.
+To measure the exact relaxation gap without search approximation, we enumerate all $3^6$ assignments on 32 six-sample blocks per synthetic source across eight fidelity allowances in Fig.~\ref{fig:var}. At $\rho=0.10$, the chain in~\eqref{eq:chain} averages $0.334\le0.354\le0.422\le0.710\le0.729$, with midpoint $\Phi_D(0.5)=0.720$, while the mean relaxation gap $T^*-S^*$ shrinks from 0.0315 at zero slack to 0.0047 at 30\% slack.
 
 \begin{table}[t]\centering
 \caption{Exact minima at 10\% allowance. The last column counts blocks with $|T^*-S^*|<10^{-9}$.}\label{tab:exact}
@@ -291,20 +281,19 @@ Sphere & 0.6477 & 0.9316 & 0.9730 & 21/32\\
 Moons & 0.3906 & 0.6230 & 0.6231 & 31/32\\
 Bridge & 0.2376 & 0.5257 & 0.5257 & 32/32\\\bottomrule
 \end{tabular*}\end{table}
-The minima agree on 108 of 128 blocks (Table~\ref{tab:exact}). Yet Tree misses the full optimum on 41 of these 108 blocks. Over all blocks, its mean merge cost is 0.764 and its mean loop cost is 0.026. In~\eqref{eq:gap} the mean excess is therefore $0.053+0.026-0.019=0.060$ up to rounding. The full costs of Nearest, Tree and Cone average 0.943, 0.790 and 0.788.
+Table~\ref{tab:exact} shows that $S^*$ and $T^*$ coincide on 108 of 128 blocks, with near-total agreement on acyclic Moons and Bridge and modest loop gaps on Ring and Sphere. Yet greedy Tree search misses the global optimum on 41 of those 108 blocks; averaged over all blocks, Tree incurs merge cost 0.764 and loop cost 0.026, decomposing~\eqref{eq:gap} into $0.053+0.026-0.019=0.060$ and showing that search error exceeds the relaxation gap. Overall, Nearest, Tree, and Cone average 0.943, 0.790, and 0.788, so Tree captures nearly all of Cone's gain at much lower cost.
 
 \subsection{Budget-Forced Codeword Collisions}\label{sec:exp-coll}
 \begin{figure}[t]\centering
 \includegraphics[width=\columnwidth]{figures/alphabet.pdf}
 \caption{Noiseless transmission of 16-point synthetic blocks. The same source-only lower bound $B_M$ appears in both panels. $B_\pi$ additionally uses the observed collision pattern.}
 \label{fig:alphabet}\end{figure}
-With eight codewords and 16 samples, $B_M=0.403$ on average (Fig.~\ref{fig:alphabet}). Cone lowers the observed collision bound from 0.741 to 0.647 and $T_1$ from 1.355 to 1.194. With 64 words, $T_1$ falls from 0.433 to 0.365; the merge term accounts for about 92\% of this reduction. Mean squared error rises from 0.02133 to 0.02309.
+Fig.~\ref{fig:alphabet} examines how codebook size and fidelity slack jointly govern collisions on 16-point synthetic blocks. With only 8 codewords, the alphabet floor alone forces $B_M=0.403$, and Cone cuts the observed collision bound from 0.741 to 0.647 and $T_1$ from 1.355 to 1.194. Expanding to 64 codewords lowers $T_1$ from 0.433 to 0.365 at MSE rising from 0.02133 to 0.02309, with merge reductions accounting for roughly 92\% of the improvement.
 
-At $M=16$, $B_M=0$ on every 16-point block. The matching bound $B_{u_D}$ is nevertheless positive on all 512 blocks at 10\% allowance, averaging 0.149. Even with 64 codewords it remains positive on 295 blocks. Thus limited fidelity slack can force collisions even when the alphabet alone does not.
+Crucially, Theorem~\ref{thm:budget} reveals a floor invisible to codebook size alone: at $M=16$, $B_M=0$ on every block, yet at 10\% slack the bipartite-matching bound $B_{u_D}$ is strictly positive on all 512 blocks with mean 0.149, and remains positive on 295 blocks even at $M=64$. Thus, tight fidelity budgets force codeword collisions well beyond the regime $M<n$.
 
 \subsection{Block Matching: Memoryless vs. Joint Selection}\label{sec:exp-block}
-On 16-point CIFAR-100 blocks, Cone lowers clean $T_1$ from 1.182 to 0.884 on R and from 1.245 to 0.940 on M, at 8.9\% more clean squared error on both. Under fading the corresponding reductions are from 1.516 to 1.273 and from 1.556 to 1.311.
-When the receiver pools four blocks, the mean clean gain of Cone falls from 24.8\% to 1.4\%. Pooling changes both paths and normalization. At fixed 64-point evaluation, Tree reduces $T_1$ by 0.8\% with four separate searches and 13.8\% with one joint search. Mean clean error rises from 0.900 to 0.979 and 0.989, respectively. Joint search shares the budget across groups and requires buffering all 64 samples.
+On 16-point CIFAR-100 blocks, Cone lowers clean $T_1$ from 1.182 to 0.884 on R and 1.245 to 0.940 on M at 8.9\% extra clean MSE, with fading gains from 1.516 to 1.273 and 1.556 to 1.311. Crucially, the optimization block must match the receiver's evaluation block: pooling four 16-point blocks into a 64-point cloud collapses Cone's clean gain from 24.8\% to 1.4\% by changing cross-block paths and normalization. Under matched 64-point evaluation, four separate Tree searches cut $T_1$ by 0.8\% versus 13.8\% for one joint search at nearly identical clean MSE, rising from 0.900 to 0.979 versus 0.989, showing the benefit of sharing the fidelity budget across the buffered block.
 
 \begin{table}[t]\centering
 \caption{Joint selection and evaluation on 64-point CIFAR-100 blocks. All methods use the same 64 codewords.}\label{tab:64}
@@ -319,17 +308,17 @@ M&Clean&7.178&6.159&6.202&0.932&1.025\\
  &AWGN&7.922&6.968&7.020&1.137&1.225\\
  &Rayleigh&9.042&8.157&8.265&1.457&1.540\\\bottomrule
 \end{tabular*}\end{table}
-Under fading, Tree reduces $T_1$ by 8.5\% and 8.6\% (Table~\ref{tab:64}), slightly less than Stress. On clean R blocks, Tree raises the number of occupied words from 37.0 to 43.4. The collision bound falls from 3.880 to 2.701 and the merge term from 6.269 to 5.183, but the loop term rises from 0.517 to 0.656. Reducing merges alone need not improve both terms.
+Across clean, AWGN, and Rayleigh channels in Table~\ref{tab:64}, Tree cuts fading $T_1$ by 8.5\% on R and 8.6\% on M, closely tracking Stress. On clean R blocks, Tree raises occupied codewords from 37.0 to 43.4, lowering the collision bound from 3.880 to 2.701 and merge cost from 6.269 to 5.183 while loop cost rises from 0.517 to 0.656, confirming that merge gains need not reduce loops monotonically.
 
 \subsection{Task Error over Noisy Six-Symbol Links}\label{sec:exp-rel}
 \begin{figure}[t]\centering
 \includegraphics[width=\columnwidth]{figures/objectives.pdf}
 \caption{Relative reductions from Nearest at 10 dB Rayleigh fading on CIFAR-100. Each point compares pooled means over two backbones. The 95\% intervals resample matched image blocks jointly across backbones.}
 \label{fig:objectives}\end{figure}
-On 16-point blocks under fading, Cone reduces $T_1$ by 15.9\% and query error by 13.6\%; Pair trades a smaller 10.8\% reduction in $T_1$ for a 17.5\% reduction in query error (Fig.~\ref{fig:objectives}). At 64 points, Edge gives the lowest mean $T_1$ (7.974). Tree and Pair give similar query errors (10.67\% and 10.62\%, down from 12.95\%), yet reduce $T_1$ by 8.6\% and 3.1\% at nearly identical received distortions (1.507 and 1.505). Proposition~\ref{prop:pair} bounds query error via clipped merges; it does not imply identical rankings.
+Fig.~\ref{fig:objectives} compares how topological surrogates affect connectivity-query accuracy under 10 dB Rayleigh fading. On 16-point blocks, Cone cuts $T_1$ by 15.9\% and query error by 13.6\%, whereas Pair trades a 10.8\% $T_1$ gain for a 17.5\% drop in query error. At 64 points, Edge yields the lowest mean $T_1$ at 7.974, while Tree and Pair reach nearly identical query errors of 10.67\% and 10.62\%, down from 12.95\% for Nearest, at received MSEs of 1.507 and 1.505, yet Tree cuts $T_1$ by 8.6\% versus 3.1\% for Pair. Consistent with Proposition~\ref{prop:pair}, merge distortion bounds query error effectively, though surrogates weight critical edges differently.
 
 \section{Conclusion}
-Over a fixed finite-codebook digital interface, a pointwise fidelity budget can cap affordable codebook occupancy and force codeword collisions even when $M\ge n$; bipartite matching computes this distortion floor before encoding. Splitting the topological functional into merge and loop costs characterizes when a low-complexity spanning-tree proxy attains the full variational optimum, while exhaustive tests separate relaxation gaps from search error. Over noisy six-symbol BPSK links with zero extra rate overhead, aligning joint block quantization with the receiver's block and relational task lowers both topological distortion and connectivity-query error.
+In this paper, we formulated topological fidelity over finite-codebook digital semantic links as a constrained variational block-quantization problem. Decomposing aligned cross-barcode discrepancy into merge and loop costs and bounding affordable codebook occupancy via bipartite matching yield computable collision floors even when the codebook matches the block length, alongside exactness conditions for spanning-tree relaxation and bounds on connectivity-query error. Over noisy six-symbol BPSK links with zero extra rate and no CSI, aligning joint block selection with the receiver's block size and relational objective lowers both topological discrepancy and query error. Future work will explore joint channel-aware bit labeling and streaming block quantization.
 \balance
 \bibliographystyle{IEEEtran}
 \bibliography{IEEEabrv,ref}

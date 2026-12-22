@@ -40,10 +40,19 @@ def rates():
 def links(primary):
     ylabel = 'Full gain over Grid (%)' if primary else 'Full gain over Direction (%)'
     f, ax = pair(['(a) AWGN', '(b) Rayleigh fading'], ylabel)
+    f.set_size_inches(3.52, 1.98)
+    f.subplots_adjust(left=0.128, right=0.985, bottom=0.195, top=0.715, wspace=0.10)
     snr = [0, 5, 10, 15]
     # Unified dataset/backbone color mapping matching Paper 1 Fig. 4:
-    # C/R: navy (0), C/M: steel blue (5), I/R: crimson (2), I/M: amber (3)
+    # CIFAR-100/ResNet: navy (0), CIFAR-100/MobileNet: steel blue (5),
+    # ImageNet/ResNet: crimson (2), ImageNet/MobileNet: amber (3)
     style_map = [0, 5, 2, 3]
+    full_labels = [
+        'CIFAR-100 / ResNet-18',
+        'CIFAR-100 / MobileNetV3',
+        'ImageNet / ResNet-18',
+        'ImageNet / MobileNetV3',
+    ]
     for a, ch in zip(ax, ['awgn', 'rayleigh']):
         if primary:
             a.axhspan(0.0, 42.0, color='#e8f5e9', alpha=0.32, zorder=0)
@@ -52,7 +61,7 @@ def links(primary):
             a.axhspan(0.0, 11.5, color='#e8f5e9', alpha=0.48, zorder=0)
             a.axhspan(-4.5, 0.0, color='#ffebee', alpha=0.48, zorder=0)
             a.axhline(0, color='black', lw=0.75, ls='--', zorder=1)
-        for tag, k, label in zip(tags, style_map, ['C/R', 'C/M', 'I/R', 'I/M']):
+        for tag, k, label in zip(tags, style_map, full_labels):
             rows = sel(read(MS / (tag + '_results.csv')), setting='val4', channel=ch)
             arms = ('full', 'geometry' if primary else 'direction')
             arr = np.array([[[mean(rows, 'D', arm=arm, db=db, seed=s) for db in snr]
@@ -63,7 +72,7 @@ def links(primary):
             a.set(xlabel='SNR (dB)', xticks=snr, xlim=(-0.8, 15.8), ylim=(-2.0, 40.5), yticks=[0, 10, 20, 30, 40])
         else:
             a.set(xlabel='SNR (dB)', xticks=snr, xlim=(-0.8, 15.8), ylim=(-4.2, 10.6), yticks=[-4, 0, 4, 8])
-    save(f, ax[0], FIG / ('full_grid.pdf' if primary else 'full_direction.pdf'))
+    save(f, ax[0], FIG / ('full_grid.pdf' if primary else 'full_direction.pdf'), ncol=2)
 
 
 if __name__ == '__main__':

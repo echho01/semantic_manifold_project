@@ -21,16 +21,16 @@
 \BIBdecl
 
 \bibitem{gunduz2023beyond}
-D.~G{\"u}nd{\"u}z, Z.~Qin, I.~Estella~Aguerri, H.~S. Dhillon, Z.~Yang, A.~Yener, K.-K. Wong, and C.-B. Chae, ``Beyond transmitting bits: Context, semantics, and task-oriented communications,'' \emph{IEEE Journal on Selected Areas in Communications}, vol.~41, no.~1, pp. 5--41, 2023.
+D.~G{\"u}nd{\"u}z, Z.~Qin, I.~Estella~Aguerri, H.~S. Dhillon, Z.~Yang, A.~Yener, K.-K. Wong, and C.-B. Chae, ``Beyond transmitting bits: Context, semantics, and task-oriented communications,'' \emph{{IEEE} J. Sel. Areas Commun.}, vol.~41, no.~1, pp. 5--41, 2023.
 
 \bibitem{xie2021deepsc}
-H.~Xie, Z.~Qin, G.~Y. Li, and B.-H. Juang, ``Deep learning enabled semantic communication systems,'' \emph{IEEE Transactions on Signal Processing}, vol.~69, pp. 2663--2675, 2021.
+H.~Xie, Z.~Qin, G.~Y. Li, and B.-H. Juang, ``Deep learning enabled semantic communication systems,'' \emph{{IEEE} Trans. Signal Process.}, vol.~69, pp. 2663--2675, 2021.
 
 \bibitem{wheeler2025meaningful}
-D.~Wheeler and B.~Natarajan, ``Meaningful goals: Toward a semantic-functional rate distortion theory,'' \emph{IEEE Wireless Communications Letters}, vol.~14, no.~6, pp. 1787--1790, 2025.
+D.~Wheeler and B.~Natarajan, ``Meaningful goals: Toward a semantic-functional rate distortion theory,'' \emph{{IEEE} Wireless Commun. Lett.}, vol.~14, no.~6, pp. 1787--1790, 2025.
 
 \bibitem{erak2026topojscc}
-O.~Erak, O.~Alhussein, F.~Fang, and S.~Muhaidat, ``Topology-preserving deep joint source-channel coding for semantic communication,'' \emph{arXiv:2603.17126}, 2026.
+O.~Erak, O.~Alhussein, F.~Fang, and S.~Muhaidat, ``Topology-preserving deep joint source-channel coding for semantic communication,'' \emph{arXiv preprint arXiv:2603.17126}, 2026.
 
 \bibitem{moor2020topological}
 M.~Moor, M.~Horn, B.~Rieck, and K.~Borgwardt, ``Topological autoencoders,'' in \emph{Proc. Int. Conf. Mach. Learn. (ICML)}, vol. 119, 2020, pp. 7045--7054.
@@ -48,12 +48,12 @@ E.~Tulchinskii, D.~Voronkova, I.~Trofimov, E.~Burnaev, and S.~Barannikov, ``{RTD
 M.~Carri{\`e}re, F.~Chazal, M.~Glisse, Y.~Ike, H.~Kannan, and Y.~Umeda, ``Optimizing persistent homology based functions,'' in \emph{Proc. Int. Conf. Mach. Learn. (ICML)}, vol. 139, 2021, pp. 1294--1303.
 
 \bibitem{turaga2009malis}
-S.~C. Turaga, K.~L. Briggman, M.~Helmstaedter, W.~Denk, and H.~S. Seung, ``Maximin affinity learning of image segmentation,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2009.
+S.~C. Turaga, K.~L. Briggman, M.~Helmstaedter, W.~Denk, and H.~S. Seung, ``Maximin affinity learning of image segmentation,'' in \emph{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}, vol.~22, 2009, pp. 1865--1873.
 
 \bibitem{bauer2021ripser}
-U.~Bauer, ``{Ripser}: Efficient computation of {Vietoris--Rips} persistence barcodes,'' \emph{Journal of Applied and Computational Topology}, vol.~5, no.~3, pp. 391--423, 2021.
+U.~Bauer, ``{Ripser}: Efficient computation of {Vietoris--Rips} persistence barcodes,'' \emph{J. Appl. Comput. Topol.}, vol.~5, no.~3, pp. 391--423, 2021.
 
 \bibitem{semasia}
-M.~E. Pandolfo, E.~Grimaldi, L.~Marinucci, L.~{Di Nino}, S.~Fiorellino, S.~Barbarossa, and P.~{Di Lorenzo}, ``{SEMASIA}: A large-scale dataset of semantically structured latent representations,'' \emph{arXiv:2605.09485}, 2026.
+M.~E. Pandolfo, E.~Grimaldi, L.~Marinucci, L.~{Di Nino}, S.~Fiorellino, S.~Barbarossa, and P.~{Di Lorenzo}, ``{SEMASIA}: A large-scale dataset of semantically structured latent representations,'' \emph{arXiv preprint arXiv:2605.09485}, 2026.
 
 \end{thebibliography}
